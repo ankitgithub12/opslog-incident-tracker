@@ -1,0 +1,4 @@
+export const ROLES = ['admin', 'engineer'];
+export const SEVERITIES = ['SEV1', 'SEV2', 'SEV3', 'SEV4'];
+// Listed in workflow order.
+export const STATUSES = ['open', 'investigating', 'resolved', 'closed'];
