@@ -1,10 +1,12 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
+import { Service } from '../src/models/Service.js';
 import { User } from '../src/models/User.js';
 import { createToken } from '../src/services/authService.js';
 
 let mongo;
 let userCount = 0;
+let serviceCount = 0;
 
 export async function startDb() {
   mongo = await MongoMemoryServer.create();
@@ -33,4 +35,9 @@ export async function createUser(role = 'engineer') {
     role,
   });
   return { user, token: createToken(user.id) };
+}
+
+export function createService(overrides = {}) {
+  serviceCount += 1;
+  return Service.create({ name: `Service ${serviceCount}`, ...overrides });
 }
