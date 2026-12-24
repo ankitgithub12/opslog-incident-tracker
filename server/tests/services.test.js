@@ -102,6 +102,10 @@ describe('PATCH /api/services/:id', () => {
     const res = await send('patch', `/api/services/${service.id}`, admin, {});
 
     expect(res.status).toBe(400);
+    expect(res.body.error).toEqual({
+      code: 'VALIDATION_ERROR',
+      message: 'Send at least one field to change',
+    });
   });
 
   it('returns 400 for a malformed ID and 404 for an unknown one', async () => {

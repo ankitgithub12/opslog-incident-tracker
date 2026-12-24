@@ -14,7 +14,11 @@ function toAppError(err) {
   if (err instanceof ZodError) {
     const fields = {};
     for (const issue of err.issues) {
-      fields[issue.path.join('.')] ??= issue.message;
+      if (issue.path.length > 0) fields[issue.path.join('.')] ??= issue.message;
+    }
+    // Problems with the request as a whole belong to no single field.
+    if (Object.keys(fields).length === 0) {
+      return new AppError(400, 'VALIDATION_ERROR', err.issues[0].message);
     }
     return new AppError(400, 'VALIDATION_ERROR', 'Please check the highlighted fields', fields);
   }
