@@ -1,0 +1,21 @@
+import { z } from 'zod';
+
+// bcrypt ignores everything after 72 bytes, so longer passwords are refused.
+const MAX_PASSWORD_BYTES = 72;
+
+const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address'));
+
+// Unknown keys such as `role` are dropped, so nobody can register as an admin.
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, 'Enter at least 2 characters').max(80, 'Use 80 characters or fewer'),
+  email,
+  password: z
+    .string()
+    .min(8, 'Use at least 8 characters')
+    .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'This password is too long'),
+});
+
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1, 'Enter your password'),
+});
