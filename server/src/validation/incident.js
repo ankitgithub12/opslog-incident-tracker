@@ -31,3 +31,15 @@ export const listIncidentsSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(10),
 });
+
+export const changeStatusSchema = z
+  .object({ status, rootCause: text(10, 2000).optional() })
+  .refine((body) => body.status !== 'resolved' || body.rootCause, {
+    path: ['rootCause'],
+    message: 'Explain the root cause before resolving',
+  });
+
+// null removes the current assignee.
+export const assignSchema = z.object({ assigneeId: objectId.nullable() });
+
+export const commentSchema = z.object({ message: z.string().trim().min(1, 'Write a comment first').max(2000, 'Use 2000 characters or fewer') });

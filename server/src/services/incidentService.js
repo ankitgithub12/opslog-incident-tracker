@@ -1,6 +1,8 @@
 import { Incident } from '../models/Incident.js';
 import { Service } from '../models/Service.js';
+import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { canTransition } from './incidentWorkflow.js';
 
 // Only names are included, so email addresses stay private.
 const SUMMARY_FIELDS = [
@@ -50,4 +52,72 @@ export async function listIncidents({ q, page, limit, ...exactFilters }) {
   ]);
 
   return { items, page, limit, total, totalPages: Math.ceil(total / limit) };
+}
+
+/**
+ * Applies a change and its timeline entry in one write, but only if the incident still
+ * matches `expected`. If someone else changed it first, nothing is saved.
+ */
+async function updateIfUnchanged(id, expected, changes, timelineEntry) {
+  const incident = await Incident.findOneAndUpdate(
+    { _id: id, ...expected },
+    { $set: changes, $push: { timeline: timelineEntry } },
+    { returnDocument: 'after', runValidators: true },
+  ).populate(DETAIL_FIELDS);
+
+  if (!incident) {
+    throw new AppError(409, 'CONFLICT', 'Someone else just updated this incident. Check it and try again.');
+  }
+  return incident;
+}
+
+function assertNotClosed(incident) {
+  if (incident.status === 'closed') {
+    throw new AppError(409, 'CONFLICT', "This incident is closed and can't be changed");
+  }
+}
+
+export async function changeStatus(id, { status, rootCause }, actorId) {
+  const { status: from } = await getIncident(id);
+  if (!canTransition(from, status)) {
+    throw new AppError(409, 'INVALID_TRANSITION', `An incident can't go from ${from} to ${status}`);
+  }
+
+  const changes = { status };
+  if (status === 'resolved') Object.assign(changes, { rootCause, resolvedAt: new Date() });
+
+  return updateIfUnchanged(id, { status: from }, changes, {
+    type: 'status_changed',
+    actor: actorId,
+    from,
+    to: status,
+  });
+}
+
+export async function assignIncident(id, assigneeId, actorId) {
+  const incident = await getIncident(id);
+  assertNotClosed(incident);
+
+  const previous = incident.assignee;
+  if ((previous?.id ?? null) === assigneeId) return incident;
+
+  const next = assigneeId && (await User.findById(assigneeId));
+  if (assigneeId && !next) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Please check the highlighted fields', {
+      assigneeId: 'Choose someone on the team',
+    });
+  }
+
+  return updateIfUnchanged(
+    id,
+    { status: { $ne: 'closed' }, assignee: previous?.id ?? null },
+    { assignee: assigneeId },
+    { type: 'assigned', actor: actorId, from: previous?.name, to: next?.name },
+  );
+}
+
+export async function addComment(id, message, actorId) {
+  assertNotClosed(await getIncident(id));
+
+  return updateIfUnchanged(id, { status: { $ne: 'closed' } }, {}, { type: 'comment', actor: actorId, message });
 }
