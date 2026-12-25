@@ -42,4 +42,6 @@ export const changeStatusSchema = z
 // null removes the current assignee.
 export const assignSchema = z.object({ assigneeId: objectId.nullable() });
 
-export const commentSchema = z.object({ message: z.string().trim().min(1, 'Write a comment first').max(2000, 'Use 2000 characters or fewer') });
+export const commentSchema = z.object({
+  message: z.string().trim().min(1, 'Write a comment first').max(2000, 'Use 2000 characters or fewer'),
+});
