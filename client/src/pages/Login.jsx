@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { AuthLayout } from '../components/AuthLayout.jsx';
 import { FormError } from '../components/FormError.jsx';
@@ -12,9 +11,7 @@ import { checkForm, isEmail } from '../utils/checkForm.js';
 export function Login() {
   const { login } = useAuth();
   const { state } = useLocation();
-  const [forgot, setForgot] = useState(false);
   const { submit, saving, error } = useSubmit((values, form) => {
-    setForgot(false);
     checkForm(form, values, [
       ['email', isEmail, 'Enter a valid work email address.'],
       ['password', Boolean, 'Enter your password to continue.'],
@@ -44,9 +41,9 @@ export function Login() {
         <FormField
           label="Password"
           labelAction={
-            <button type="button" className="link" onClick={() => setForgot(true)}>
+            <Link to="/forgot-password" state={state} className="link">
               Forgot password?
-            </button>
+            </Link>
           }
           name="password"
           type="password"
@@ -56,9 +53,6 @@ export function Login() {
           required
           error={error?.fields?.password}
         />
-        <p role="status" className="auth-message">
-          {forgot && "Password reset isn't available yet."}
-        </p>
         <FormError error={error} />
         <button type="submit" disabled={saving}>
           {saving ? 'Logging in…' : 'Log in'}

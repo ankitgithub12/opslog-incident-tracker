@@ -87,13 +87,50 @@ describe('App', () => {
   it.each([
     ['Google', "Google sign-in isn't connected yet. Please use your email and password."],
     ['Okta SSO', "Okta sign-in isn't connected yet. Please use your email and password."],
-    ['Forgot password?', "Password reset isn't available yet."],
   ])('explains that "%s" is not available', async (name, message) => {
     const user = renderApp('/login');
 
     await user.click(await screen.findByRole('button', { name }));
 
     expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it('asks for a password reset link and says to check the email', async () => {
+    const fetchMock = mockApi({ 'POST /api/auth/forgot-password': [202, {}] });
+    const user = renderApp('/login');
+
+    await user.click(await screen.findByRole('link', { name: 'Forgot password?' }));
+    await user.type(screen.getByLabelText('Email'), 'asha@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.getByText('asha@example.com')).toBeInTheDocument();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email: 'asha@example.com' });
+
+    await user.click(screen.getByRole('button', { name: 'Use a different email' }));
+    expect(screen.getByLabelText('Email')).toHaveValue('');
+  });
+
+  it('checks the email before asking for a reset link', async () => {
+    const fetchMock = mockApi({});
+    const user = renderApp('/forgot-password');
+
+    await user.type(await screen.findByLabelText('Email'), 'asha');
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid work email address.');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('never says an email was sent when the API cannot send one', async () => {
+    mockApi({ 'POST /api/auth/forgot-password': [404, { error: { code: 'NOT_FOUND', message: 'Route not found' } }] });
+    const user = renderApp('/forgot-password');
+
+    await user.type(await screen.findByLabelText('Email'), 'asha@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+
+    expect(await screen.findByText("Password reset isn't available yet.")).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Check your email' })).not.toBeInTheDocument();
   });
 
   it('restores a saved session', async () => {

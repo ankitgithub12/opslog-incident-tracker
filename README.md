@@ -160,7 +160,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 85 API tests, which run against a real temporary MongoDB, and 64 React tests. The API tests need about 500 MB of free disk space.
+There are 85 API tests, which run against a real temporary MongoDB, and 66 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -180,7 +180,8 @@ Problems found and fixed while testing:
 
 - The login token is kept in `localStorage`, so a cross-site scripting bug could expose it.
 - Parts of the login and registration pages are sample design text, not facts about this project: the SOC 2, uptime, system status, SSO and TLS lines, and the preview cards, including Slack alerts and automatic assignment.
-- Google sign-in, Okta sign-in and password reset aren't connected. Their buttons say so.
+- Google and Okta sign-in aren't connected. Their buttons say so.
+- The forgot password page is designed, but the API can't send reset emails yet, so the page says it isn't available.
 - There is no email verification.
 - The workspace name is saved as a label on the account. Everyone shares the same incidents.
 - The on-call rota is worked out from the team list, so it shifts when someone joins, and nobody is notified.

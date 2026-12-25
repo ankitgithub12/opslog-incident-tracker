@@ -3,6 +3,7 @@ import { Layout } from './components/Layout.jsx';
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { Dashboard } from './pages/Dashboard.jsx';
+import { ForgotPassword } from './pages/ForgotPassword.jsx';
 import { IncidentDetail } from './pages/IncidentDetail.jsx';
 import { IncidentList } from './pages/IncidentList.jsx';
 import { IncidentNew } from './pages/IncidentNew.jsx';
@@ -19,6 +20,7 @@ export function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />

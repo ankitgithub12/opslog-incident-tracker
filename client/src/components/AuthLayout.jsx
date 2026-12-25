@@ -6,7 +6,7 @@ import { Logo } from './Logo.jsx';
 const HELP_URL = 'https://github.com/ankitgithub12/opslog-incident-tracker#run-it';
 
 /**
- * The shared frame for login and registration. Logged-in users are sent on to the app.
+ * The shared frame for login, registration and password reset. Logged-in users are sent on to the app.
  * `pitch`, `detail` and `preview` fill the green panel. The certification, uptime, status and
  * security lines are sample text from the design, not facts about this project.
  */
