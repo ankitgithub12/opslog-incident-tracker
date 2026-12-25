@@ -15,6 +15,7 @@ export function ProductPreview() {
         <Avatar name="Meera Nair" />
         <div>
           <strong>Meera Nair</strong> commented
+          <span className="preview-time">2 min. ago</span>
           <p>The payment provider confirms slow responses.</p>
         </div>
       </div>
@@ -22,6 +23,7 @@ export function ProductPreview() {
         <Avatar name="Vikram Shah" />
         <div>
           <strong>Vikram Shah</strong> reported the incident
+          <span className="preview-time">6 min. ago</span>
         </div>
       </div>
     </div>

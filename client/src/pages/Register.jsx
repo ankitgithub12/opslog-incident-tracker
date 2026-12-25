@@ -11,12 +11,13 @@ export function Register() {
   const { submit, saving, error } = useSubmit(register);
 
   return (
-    <AuthLayout title="Create an account">
+    <AuthLayout title="Create an account" description="Join your team's incident workspace.">
       <form onSubmit={submit}>
         <FormError error={error} />
         <FormField
           label="Name"
           name="name"
+          icon="person"
           autoComplete="name"
           required
           minLength={2}
@@ -27,6 +28,8 @@ export function Register() {
           label="Email"
           name="email"
           type="email"
+          icon="mail"
+          placeholder="name@example.com"
           autoComplete="email"
           required
           error={error?.fields?.email}
@@ -35,6 +38,8 @@ export function Register() {
           label="Password"
           name="password"
           type="password"
+          icon="lock"
+          placeholder="Choose a password"
           autoComplete="new-password"
           required
           minLength={8}
@@ -45,7 +50,7 @@ export function Register() {
           {saving ? 'Creating account…' : 'Create account'}
         </button>
       </form>
-      <p>
+      <p className="auth-switch">
         Already have an account?{' '}
         <Link to="/login" state={state}>
           Log in

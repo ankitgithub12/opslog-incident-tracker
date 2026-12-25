@@ -78,6 +78,19 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
+  it('shows and hides the typed password', async () => {
+    const user = renderApp('/login');
+    const password = await screen.findByLabelText('Password');
+
+    await user.type(password, 'correct-horse');
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+
+    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveValue('correct-horse');
+  });
+
   it('logs out when another tab logs out', async () => {
     setToken('abc');
     mockApi({ 'GET /api/auth/me': [200, { user: asha }] });

@@ -11,13 +11,15 @@ export function Login() {
   const { submit, saving, error } = useSubmit(login);
 
   return (
-    <AuthLayout title="Log in">
+    <AuthLayout title="Log in" description="Open your team's incident workspace.">
       <form onSubmit={submit}>
         <FormError error={error} />
         <FormField
           label="Email"
           name="email"
           type="email"
+          icon="mail"
+          placeholder="name@example.com"
           autoComplete="email"
           required
           error={error?.fields?.email}
@@ -26,6 +28,8 @@ export function Login() {
           label="Password"
           name="password"
           type="password"
+          icon="lock"
+          placeholder="Enter your password"
           autoComplete="current-password"
           required
           error={error?.fields?.password}
@@ -34,7 +38,7 @@ export function Login() {
           {saving ? 'Logging in…' : 'Log in'}
         </button>
       </form>
-      <p>
+      <p className="auth-switch">
         New to the team?{' '}
         <Link to="/register" state={state}>
           Create an account

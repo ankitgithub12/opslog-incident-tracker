@@ -155,7 +155,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 78 API tests, which run against a real temporary MongoDB, and 49 React tests. The API tests need about 500 MB of free disk space.
+There are 78 API tests, which run against a real temporary MongoDB, and 50 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 

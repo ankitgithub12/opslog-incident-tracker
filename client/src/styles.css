@@ -182,6 +182,50 @@ legend {
   resize: vertical;
 }
 
+.input {
+  position: relative;
+}
+
+.with-icon input {
+  padding-left: 2.6rem;
+}
+
+.input > .icon {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.8rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.input:has(.show-password) input {
+  padding-right: 3rem;
+}
+
+/* Edge adds its own button, which would sit beside ours. */
+.input ::-ms-reveal {
+  display: none;
+}
+
+.show-password {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.show-password:hover {
+  background: var(--sign-tint);
+}
+
+.field ::placeholder {
+  color: #6a7f79;
+}
+
 .field [aria-invalid] {
   border: 2px solid var(--red);
 }
@@ -259,61 +303,89 @@ fieldset {
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 100vh;
-  background: var(--surface);
 }
 
-.auth-sign {
+.auth-sign,
+.auth-main {
   display: flex;
   flex-direction: column;
-  padding: 2.5rem 3.5rem;
-  background: var(--sign);
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2rem 4rem;
+}
+
+/* A soft light in the corner over a faint grid. */
+.auth-sign {
+  background:
+    radial-gradient(ellipse 75% 55% at 20% 15%, rgb(209 235 224 / 0.16), transparent 65%),
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--sign-dark);
   color: #fff;
 }
 
+.auth-sign > * {
+  width: 100%;
+  max-width: 31rem;
+}
+
 .auth-pitch {
-  max-width: 15ch;
-  margin: auto 0 1rem;
-  font: 700 clamp(2.25rem, 4vw, 3.5rem) / 1.05 var(--display);
+  margin-bottom: 1rem;
+  font: 700 clamp(2.25rem, 3.6vw, 3.25rem) / 1.08 var(--display);
+  text-wrap: balance;
 }
 
 .auth-detail {
-  max-width: 42ch;
-  margin-bottom: 2.25rem;
+  margin-bottom: 2rem;
+  color: #d3e6e0;
   font-size: 1.125rem;
 }
 
-.auth-main {
-  display: grid;
-  align-items: center;
-  padding: 3rem;
+.auth-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.auth-sign .auth-note {
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  color: #d3e6e0;
 }
 
 .auth-form {
   width: 100%;
-  max-width: 24rem;
-  margin: 0 auto;
+  max-width: 27rem;
+  margin: auto 0;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px -8px rgb(23 48 43 / 0.1);
 }
 
-.auth-form h1 {
-  margin-bottom: 1.5rem;
+.auth-form > .detail {
+  margin: 0.25rem 0 1.5rem;
 }
 
-.auth-form form {
-  margin-bottom: 1.5rem;
-}
-
-.auth-form button {
+.auth-form [type='submit'] {
   width: 100%;
 }
 
+.auth-switch {
+  margin: 1.5rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
 .preview {
-  max-width: 32rem;
-  margin-bottom: auto;
   padding: 1.5rem;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 24px 48px -12px var(--sign-deep);
+  box-shadow: 0 28px 56px -12px var(--sign-deep);
 }
 
 .preview-title {
@@ -323,15 +395,32 @@ fieldset {
   font: 700 1.25rem/1.2 var(--display);
 }
 
+.preview .route {
+  margin-bottom: 1.25rem;
+}
+
 .preview-entry {
   display: flex;
   gap: 0.75rem;
-  padding-top: 0.9rem;
+  padding-top: 1rem;
   font-size: 0.9375rem;
+}
+
+.preview .route + .preview-entry {
+  border-top: 1px solid var(--border);
+}
+
+.preview-entry > div {
+  flex: 1;
 }
 
 .preview-entry p {
   margin: 0;
+  color: var(--ink-soft);
+}
+
+.preview-time {
+  float: right;
   color: var(--ink-soft);
 }
 
@@ -1018,6 +1107,16 @@ fieldset {
 }
 
 @media (max-width: 64rem) {
+  /* Too narrow for the sample incident beside the form. */
+  .preview {
+    display: none;
+  }
+
+  .auth-sign,
+  .auth-main {
+    padding: 2rem;
+  }
+
   .dashboard,
   .incident-body {
     grid-template-columns: minmax(0, 1fr);
@@ -1039,15 +1138,18 @@ fieldset {
   }
 
   /* The form matters most on a phone, so only the name stays. */
-  .auth-pitch,
-  .auth-detail,
-  .preview {
+  .auth-story,
+  .auth-sign .auth-note {
     display: none;
   }
 
   .auth-main {
-    align-items: start;
-    padding: 2rem 1.5rem;
+    padding: 1.5rem 1rem;
+  }
+
+  .auth-form {
+    margin: 0;
+    padding: 1.5rem;
   }
 
   .shell {

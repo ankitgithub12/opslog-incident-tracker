@@ -1,23 +1,41 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { Icon } from './Icon.jsx';
 
 /**
  * A labelled input with optional help text and a server error beneath it.
- * Set `as` to "select" or "textarea" for other kinds of input.
+ * Set `as` to "select" or "textarea" for other kinds of input, and `icon` to show one inside it.
+ * Password inputs get a button that shows what was typed.
  */
-export function FormField({ as: Input = 'input', label, hint, error, ...inputProps }) {
+export function FormField({ as: Input = 'input', label, hint, error, icon, type, ...inputProps }) {
   const id = useId();
+  const [passwordShown, setPasswordShown] = useState(false);
+  const isPassword = type === 'password';
   const messageId = `${id}-message`;
   const message = error ?? hint;
 
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <Input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={message ? messageId : undefined}
-        {...inputProps}
-      />
+      <div className={icon ? 'input with-icon' : 'input'}>
+        {icon && <Icon name={icon} />}
+        <Input
+          id={id}
+          type={passwordShown ? 'text' : type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={message ? messageId : undefined}
+          {...inputProps}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            className="show-password"
+            aria-label={passwordShown ? 'Hide password' : 'Show password'}
+            onClick={() => setPasswordShown(!passwordShown)}
+          >
+            <Icon name={passwordShown ? 'hide' : 'show'} />
+          </button>
+        )}
+      </div>
       {message && (
         <p id={messageId} className={error ? 'field-error' : 'field-hint'}>
           {message}
