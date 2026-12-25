@@ -688,7 +688,7 @@ legend {
 
   /* The form matters most on a phone, so only the name stays. */
   .auth-pitch,
-  .route {
+  .auth-sign .route {
     display: none;
   }
 
