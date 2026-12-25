@@ -69,6 +69,9 @@ export function AuthProvider({ children }) {
     login: (details) => startSession('/auth/login', details),
     register: (details) => startSession('/auth/register', details),
     loginWithGoogle: (code) => startSession('/auth/google', { code }),
+    updateProfile: async (details) => setUser((await api.patch('/profile', details)).user),
+    // Every earlier token stops working, so this tab needs the new one.
+    changePassword: async (passwords) => setToken((await api.post('/profile/password', passwords)).token),
     logout: () => {
       clearToken();
       setNotice(null);

@@ -1,12 +1,10 @@
-import { Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Icon } from './Icon.jsx';
 import { Logo } from './Logo.jsx';
 
-const HELP_URL = 'https://github.com/ankitgithub12/opslog-incident-tracker#run-it';
-
 /**
- * The shared frame for login, registration and password reset. Logged-in users are sent on to the app,
+ * The shared frame for login, registration, password reset and help. Logged-in users are sent on to the app,
  * unless `allowLoggedIn` is set.
  * `pitch`, `detail` and `preview` fill the green panel. The certification, uptime, status and
  * security lines are sample text from the design, not facts about this project.
@@ -42,7 +40,7 @@ export function AuthLayout({ title, description, pitch, detail, preview, wide = 
       <main className={wide ? 'auth-main auth-wide' : 'auth-main'}>
         <div className="auth-bar">
           <span className="auth-status">All systems operational</span>
-          <a href={HELP_URL}>Need help?</a>
+          <Link to="/help">Need help?</Link>
         </div>
         <div className="auth-form">
           <div>

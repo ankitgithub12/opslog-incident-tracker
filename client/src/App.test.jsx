@@ -235,6 +235,15 @@ describe('App', () => {
     });
   });
 
+  it('opens help inside the app', async () => {
+    mockApi({});
+    const user = renderApp('/login');
+    await user.click(await screen.findByRole('link', { name: 'Need help?' }));
+
+    expect(await screen.findByRole('heading', { name: 'Need help?' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ask for a reset link' })).toHaveAttribute('href', '/forgot-password');
+  });
+
   it('restores a saved session', async () => {
     setToken('abc');
     mockApi({ 'GET /api/auth/me': [200, { user: asha }] });

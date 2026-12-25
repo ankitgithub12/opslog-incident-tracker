@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { setToken } from '../api/client.js';
+import { getToken, setToken } from '../api/client.js';
 import { App } from '../App.jsx';
 import { mockApi } from '../test/mockApi.js';
 
@@ -367,5 +367,85 @@ describe('Services', () => {
 
     expect(await screen.findByText('Only admins can manage services.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Services' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Profile', () => {
+  const details = (signIn) => [200, { signIn, incidents: { reported: 4, assigned: 2, fixed: 7 } }];
+  const withPassword = { 'GET /api/profile': details({ password: true, google: false }) };
+  const me = { ...asha, createdAt: '2026-01-01T10:00:00Z', workspace: 'Platform' };
+  const openProfile = (replies) => openPage('/profile', { 'GET /api/auth/me': [200, { user: me }], ...replies });
+
+  async function fillPasswords(user, current, next, repeat = next) {
+    await user.type(await screen.findByLabelText('Current password'), current);
+    await user.type(screen.getByLabelText('New password'), next);
+    await user.type(screen.getByLabelText('Repeat new password'), repeat);
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
+  }
+
+  it('opens from the name in the sidebar', async () => {
+    openProfile(withPassword);
+
+    expect(await screen.findByRole('link', { name: 'Asha, your profile' })).toHaveAttribute('href', '/profile');
+    const about = screen.getByRole('region', { name: 'About you' });
+    expect(within(about).getByText('asha@example.com')).toBeInTheDocument();
+    expect(await within(about).findByRole('link', { name: '2 incidents' })).toHaveAttribute(
+      'href',
+      '/incidents?status=unresolved&assignee=u1',
+    );
+  });
+
+  it('saves a new name and shows it in the sidebar', async () => {
+    const { user } = openProfile({
+      ...withPassword,
+      'PATCH /api/profile': [200, { user: { ...me, name: 'Asha Rao' } }],
+    });
+    const name = await screen.findByLabelText('Full name');
+    await user.clear(name);
+    await user.type(name, 'Asha Rao');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Your details are saved.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Asha Rao, your profile' })).toBeInTheDocument();
+  });
+
+  it('changes the password and keeps this tab logged in', async () => {
+    const { user } = openProfile({ ...withPassword, 'POST /api/profile/password': [200, { token: 'new-token' }] });
+    await fillPasswords(user, 'correct-horse', 'battery-staple-9');
+
+    expect(await screen.findByText('Your password is changed.')).toBeInTheDocument();
+    expect(getToken()).toBe('new-token');
+    expect(screen.getByLabelText('Current password')).toHaveValue('');
+  });
+
+  it('checks that the new passwords match', async () => {
+    const { user, urls } = openProfile(withPassword);
+    await fillPasswords(user, 'correct-horse', 'battery-staple-9', 'battery-staple-8');
+
+    expect(screen.getByText("The new passwords don't match.")).toBeInTheDocument();
+    expect(urls()).not.toContain('/api/profile/password');
+  });
+
+  it('says when the current password is wrong, without logging out', async () => {
+    const fields = { currentPassword: 'This is not your current password' };
+    const { user } = openProfile({
+      ...withPassword,
+      'POST /api/profile/password': [403, { error: { code: 'WRONG_PASSWORD', message: 'Check', fields } }],
+    });
+    await fillPasswords(user, 'wrong', 'battery-staple-9');
+
+    expect(await screen.findByText(fields.currentPassword)).toBeInTheDocument();
+    expect(getToken()).toBe('abc');
+  });
+
+  it('lets Google users ask for a link to add a password', async () => {
+    const { user } = openProfile({
+      'GET /api/profile': details({ password: false, google: true }),
+      'POST /api/auth/forgot-password': [202, {}],
+    });
+    await user.click(await screen.findByRole('button', { name: 'Email me a link' }));
+
+    expect(await screen.findByText(/Check asha@example.com/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
   });
 });

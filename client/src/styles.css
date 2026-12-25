@@ -929,8 +929,6 @@ fieldset {
 
 .account {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
   gap: 1rem;
   margin-top: auto;
   padding-top: 1.5rem;
@@ -945,8 +943,26 @@ fieldset {
   color: var(--sign-dark);
 }
 
+.account-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.25rem 0.25rem 0.25rem 0;
+  border-radius: 10px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.account-link:hover,
+.account-link.active {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
 .account-text {
   display: grid;
+  min-width: 0;
 }
 
 /* Long names are cut short so they never push "Log out" off the screen. */
@@ -967,7 +983,6 @@ fieldset {
 }
 
 .button-quiet {
-  grid-column: 1 / -1;
   min-height: 2.5rem;
   border-color: rgb(255 255 255 / 0.25);
   background: transparent;
@@ -1949,6 +1964,88 @@ fieldset {
 }
 
 /* Below this width the cards take a full row each. */
+/* Profile */
+.profile {
+  display: grid;
+  grid-template-columns: 21rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.profile-forms {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.profile-forms form {
+  max-width: 30rem;
+}
+
+.profile .actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.form-saved {
+  margin: 0;
+  color: var(--sign);
+  font: var(--type-label);
+}
+
+.profile-person {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-person .avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.125rem;
+}
+
+.profile-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+}
+
+.profile-facts dt {
+  color: var(--ink-soft);
+  font: var(--type-small);
+}
+
+.profile-facts dd {
+  margin: 0;
+  font: var(--type-strong);
+  overflow-wrap: anywhere;
+}
+
+/* Emails are long, so the first fact gets the whole row. */
+.profile-facts > :first-child {
+  grid-column: 1 / -1;
+}
+
+.button-outline.profile-logout {
+  display: none;
+}
+
+.help {
+  margin: 0;
+}
+
+.help dt {
+  font: var(--type-strong);
+}
+
+.help dd {
+  margin: 0.125rem 0 1rem;
+  color: var(--ink-soft);
+}
+
 @media (max-width: 79.99rem) {
   .preview .route {
     grid-template-columns: auto auto auto max-content;
@@ -1975,6 +2072,7 @@ fieldset {
     letter-spacing: -0.6px;
   }
 
+  .profile,
   .incident-body {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2150,9 +2248,13 @@ fieldset {
 
 /* Small phones */
 @media (max-width: 23rem) {
-  /* Makes room for the bell. */
-  .account .avatar {
+  /* Makes room for the bell. The profile page has its own "Log out". */
+  .account .button-quiet {
     display: none;
+  }
+
+  .button-outline.profile-logout {
+    display: inline-flex;
   }
 
   .auth-sign,

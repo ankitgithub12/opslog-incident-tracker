@@ -75,6 +75,8 @@ Every route except register, login, Google sign-in and password reset needs an `
 | `GET /api/auth/google`, `POST /api/auth/google` | The Google client ID, and logging in with the code from Google's window |
 | `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` | Email a reset link, and save the new password |
 | `GET /api/auth/me` | The current user |
+| `GET /api/profile`, `PATCH /api/profile` | How you log in and your incident counts, and changing your name or team |
+| `POST /api/profile/password` | Change your password. Ends your other sessions and returns a new token |
 | `GET /api/users` | People an incident can be assigned to |
 | `GET /api/services` | List services |
 | `POST /api/services`, `PATCH /api/services/:id` | Add or change a service (admin) |
@@ -167,7 +169,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 124 API tests, which run against a real temporary MongoDB, and 77 React tests. The API tests need about 500 MB of free disk space.
+There are 137 API tests, which run against a real temporary MongoDB, and 84 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -218,6 +220,7 @@ Links work once and expire after 30 minutes, and only a hash of each one is save
 - Parts of the login and registration pages are sample design text, not facts about this project: the SOC 2, uptime, system status, SSO and TLS lines, and the preview cards, including Slack alerts and automatic assignment.
 - Google sign-in needs your own Google settings (see [Google sign-in](#google-sign-in)). Okta sign-in isn't connected. Without them, the buttons say so.
 - Someone who registered with a password can't switch to Google for the same email. Registration doesn't check emails, so joining the two could give a stranger access.
+- People can't change their email on the profile page, because the app has no way to check that a new address is theirs.
 - Password reset needs your own Brevo settings (see [Password reset emails](#password-reset-emails)). Without them, the page says it isn't available.
 - If a reset email can't be sent, the reason goes to the server's log. The page can't say so without showing which emails have accounts.
 - There is no email verification.

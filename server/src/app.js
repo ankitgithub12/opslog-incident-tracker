@@ -6,6 +6,7 @@ import { authRoutes } from './routes/authRoutes.js';
 import { dashboardRoutes } from './routes/dashboardRoutes.js';
 import { incidentRoutes } from './routes/incidentRoutes.js';
 import { notificationRoutes } from './routes/notificationRoutes.js';
+import { profileRoutes } from './routes/profileRoutes.js';
 import { serviceRoutes } from './routes/serviceRoutes.js';
 import { userRoutes } from './routes/userRoutes.js';
 
@@ -23,6 +24,7 @@ export function createApp() {
   app.use('/api/incidents', incidentRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/notifications', notificationRoutes);
+  app.use('/api/profile', profileRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

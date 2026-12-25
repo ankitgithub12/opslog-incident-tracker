@@ -2,6 +2,10 @@ const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeS
 
 export const formatDateTime = (value) => dateTime.format(new Date(value));
 
+const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+export const formatDate = (value) => date.format(new Date(value));
+
 /** Turns minutes into the two largest useful units, such as "2 h 15 min". */
 export function formatDuration(totalMinutes) {
   if (totalMinutes < 1) return 'Under a minute';

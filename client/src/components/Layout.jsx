@@ -71,11 +71,13 @@ export function Layout() {
         </nav>
         <OnCallCard />
         <div className="account">
-          <Avatar name={user.name} />
-          <div className="account-text">
-            <span className="account-name">{user.name}</span>
-            <span className="role">{user.workspace ? `${role} · ${user.workspace}` : role}</span>
-          </div>
+          <NavLink to="/profile" className="account-link" aria-label={`${user.name}, your profile`}>
+            <Avatar name={user.name} />
+            <span className="account-text">
+              <span className="account-name">{user.name}</span>
+              <span className="role">{user.workspace ? `${role} · ${user.workspace}` : role}</span>
+            </span>
+          </NavLink>
           <button type="button" className="button-quiet" onClick={logout}>
             <Icon name="logout" size={18} />
             Log out

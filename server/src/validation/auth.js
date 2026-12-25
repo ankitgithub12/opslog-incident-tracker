@@ -5,7 +5,15 @@ const MAX_PASSWORD_BYTES = 72;
 
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address'));
 
-const newPassword = z
+export const name = z
+  .string()
+  .trim()
+  .min(2, 'Enter at least 2 characters')
+  .max(80, 'Use 80 characters or fewer');
+
+export const workspace = name;
+
+export const newPassword = z
   .string()
   .min(8, 'Use at least 8 characters')
   .regex(/[^\p{L}\s]/u, 'Add a number or symbol')
@@ -13,14 +21,9 @@ const newPassword = z
 
 // Unknown keys such as `role` are dropped, so nobody can register as an admin.
 export const registerSchema = z.object({
-  name: z.string().trim().min(2, 'Enter at least 2 characters').max(80, 'Use 80 characters or fewer'),
+  name,
   email,
-  workspace: z
-    .string()
-    .trim()
-    .min(2, 'Enter at least 2 characters')
-    .max(80, 'Use 80 characters or fewer')
-    .optional(),
+  workspace: workspace.optional(),
   password: newPassword,
 });
 
