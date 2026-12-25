@@ -1,5 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, clearToken, getToken, onOtherTabSession, onSessionExpired, setToken } from '../api/client.js';
+import {
+  api,
+  clearToken,
+  getToken,
+  onOtherTabSession,
+  onSessionExpired,
+  renewToken,
+  setToken,
+} from '../api/client.js';
 
 const AuthContext = createContext(null);
 
@@ -71,7 +79,12 @@ export function AuthProvider({ children }) {
     loginWithGoogle: (code) => startSession('/auth/google', { code }),
     updateProfile: async (details) => setUser((await api.patch('/profile', details)).user),
     // Every earlier token stops working, so this tab needs the new one.
-    changePassword: async (passwords) => setToken((await api.post('/profile/password', passwords)).token),
+    changePassword: (passwords) => renewToken(() => api.post('/profile/password', passwords)),
+    finishTour: () => {
+      setUser((current) => ({ ...current, tourSeenAt: new Date().toISOString() }));
+      // If this fails, the tour just opens again next time.
+      api.post('/profile/tour').catch(() => {});
+    },
     logout: () => {
       clearToken();
       setNotice(null);

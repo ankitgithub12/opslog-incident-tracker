@@ -21,6 +21,8 @@ const userSchema = new mongoose.Schema(
     resetTokenHash: { type: String, select: false, index: { sparse: true } },
     resetExpiresAt: { type: Date, select: false },
     resetRequestedAt: { type: Date, select: false },
+    // When they finished or skipped the tour. It opens by itself until then.
+    tourSeenAt: Date,
     // The team name given at sign-up. It is only a label: everyone shares the same incidents.
     workspace: { type: String, trim: true },
     role: { type: String, enum: ROLES, default: 'engineer' },

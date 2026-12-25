@@ -6,8 +6,10 @@ import { authRoutes } from './routes/authRoutes.js';
 import { dashboardRoutes } from './routes/dashboardRoutes.js';
 import { incidentRoutes } from './routes/incidentRoutes.js';
 import { notificationRoutes } from './routes/notificationRoutes.js';
+import { onCallRoutes } from './routes/onCallRoutes.js';
 import { profileRoutes } from './routes/profileRoutes.js';
 import { serviceRoutes } from './routes/serviceRoutes.js';
+import { updateRoutes } from './routes/updateRoutes.js';
 import { userRoutes } from './routes/userRoutes.js';
 
 /** Builds the app without connecting or listening, so tests can use it directly. */
@@ -25,6 +27,8 @@ export function createApp() {
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/profile', profileRoutes);
+  app.use('/api/on-call', onCallRoutes);
+  app.use('/api/updates', updateRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

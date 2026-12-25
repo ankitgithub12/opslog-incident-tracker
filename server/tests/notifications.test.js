@@ -12,7 +12,7 @@ let other;
 const as = (person, method, path, body) =>
   request(app)[method](`/api${path}`).set('Authorization', `Bearer ${person.token}`).send(body);
 const inbox = async (person) => (await as(person, 'get', '/notifications')).body.items;
-const unread = async (person) => (await as(person, 'get', '/notifications/unread-count')).body.unread;
+const unread = async (person) => (await as(person, 'get', '/updates')).body.unread;
 
 beforeAll(startDb);
 beforeEach(async () => {
@@ -114,7 +114,7 @@ describe('reading notifications', () => {
 
   it('requires login', async () => {
     expect((await request(app).get('/api/notifications')).status).toBe(401);
-    expect((await request(app).get('/api/notifications/unread-count')).status).toBe(401);
+    expect((await request(app).get('/api/notifications')).status).toBe(401);
   });
 
   it('pages through them, newest first', async () => {

@@ -1,11 +1,10 @@
 import { useFetch } from '../hooks/useFetch.js';
 import { formatTime } from '../utils/format.js';
-import { onCallShifts } from '../utils/onCall.js';
 
-/** Who is on call now. Shows nothing if the team can't be loaded. */
+/** Who is on call now. Shows nothing if the schedule can't be loaded. */
 export function OnCallCard() {
-  const { data } = useFetch('/users');
-  const [shift] = onCallShifts(data?.users ?? [], 1);
+  const { data } = useFetch('/on-call?days=1');
+  const shift = data?.shifts[0];
   if (!shift) return null;
 
   return (

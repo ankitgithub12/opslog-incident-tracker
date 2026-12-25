@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useOutletContext } from 'react-router';
 import { api } from '../api/client.js';
 import { Avatar } from '../components/Avatar.jsx';
 import { FormError } from '../components/FormError.jsx';
@@ -155,11 +155,15 @@ function Fact({ label, children }) {
 
 export function Profile() {
   const { user, logout } = useAuth();
+  const { openTour } = useOutletContext();
   const { data, error, reload } = useFetch('/profile');
 
   return (
     <>
       <PageHeader title="Your profile" description="Your details, your incidents and how you log in.">
+        <button type="button" className="button-outline" onClick={openTour}>
+          Take the tour
+        </button>
         {/* Only shown on small phones, where the top bar has no room for it. */}
         <button type="button" className="button-outline profile-logout" onClick={logout}>
           Log out

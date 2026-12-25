@@ -6,7 +6,7 @@ import { getToken, setToken } from './api/client.js';
 import { App } from './App.jsx';
 import { mockApi } from './test/mockApi.js';
 
-const asha = { id: '1', name: 'Asha', email: 'asha@example.com', role: 'engineer' };
+const asha = { id: '1', name: 'Asha', email: 'asha@example.com', role: 'engineer', tourSeenAt: '2026-01-01T00:00:00Z' };
 const unauthenticated = (message) => [401, { error: { code: 'UNAUTHENTICATED', message } }];
 
 function renderApp(path = '/') {

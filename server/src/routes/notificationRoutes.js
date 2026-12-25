@@ -10,6 +10,5 @@ export const notificationRoutes = Router();
 notificationRoutes.use(authenticate);
 
 notificationRoutes.get('/', validate({ query: listNotificationsSchema }), notificationController.listNotifications);
-notificationRoutes.get('/unread-count', notificationController.countUnread);
 notificationRoutes.post('/read-all', validate({ body: markAllReadSchema }), notificationController.markAllRead);
 notificationRoutes.patch('/:id/read', validate({ params: idParamsSchema }), notificationController.markRead);

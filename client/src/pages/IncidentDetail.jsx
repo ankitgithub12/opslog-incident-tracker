@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api/client.js';
 import { FormError } from '../components/FormError.jsx';
@@ -82,7 +82,13 @@ export function IncidentDetail() {
 
 function IncidentView({ id }) {
   const path = `/incidents/${id}`;
-  const { data, error, reload, setData } = useFetch(path);
+  const article = useRef(null);
+  // Moving to another status replaces the forms, so that waits while one has text in it.
+  const { data, error, stale, reload, setData } = useFetch(path, undefined, {
+    hold: (current, next) =>
+      current.incident.status !== next.incident.status &&
+      [...(article.current?.querySelectorAll('textarea') ?? [])].some(({ value }) => value.trim()),
+  });
   const [conflict, setConflict] = useState(null);
   // Text from a refused form, which may disappear when the latest version loads.
   const [unsavedText, setUnsavedText] = useState(null);
@@ -109,7 +115,7 @@ function IncidentView({ id }) {
   }
 
   return (
-    <article>
+    <article ref={article}>
       <title>{`${incident.title} | OpsLog`}</title>
       <Link to="/incidents" className="back-link">
         <Icon name="back" />
@@ -126,6 +132,15 @@ function IncidentView({ id }) {
         </p>
         <StatusRoute status={incident.status} />
       </header>
+      {stale && (
+        <div role="status" className="notice">
+          Someone changed this incident&apos;s status while you were typing. Copy your text if you still need it, then{' '}
+          <button type="button" className="link" onClick={reload}>
+            show the latest version
+          </button>
+          .
+        </div>
+      )}
       {conflict && (
         <div role="alert" className="notice">
           {conflict}

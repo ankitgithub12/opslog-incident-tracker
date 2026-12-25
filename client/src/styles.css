@@ -1964,6 +1964,93 @@ fieldset {
 }
 
 /* Below this width the cards take a full row each. */
+article > .notice {
+  margin-bottom: 1.25rem;
+}
+
+/* On-call rota */
+.shift-form {
+  flex: 1;
+}
+
+.rota-members {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.rota-members li {
+  padding: 0.375rem 0;
+}
+
+.rota-members .link {
+  margin-left: 0.75rem;
+}
+
+/* Easier to tap. */
+.people button.link,
+.rota-members .link {
+  min-height: 2.25rem;
+}
+
+/* Tour */
+/* Covers the screen, so that the highlight can sit under the card. */
+.tour {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.tour[open] {
+  display: grid;
+  place-items: center;
+}
+
+.tour-card {
+  position: relative;
+  width: min(23rem, 100vw - 2rem);
+  padding: 1.5rem;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 16px 40px rgb(25 28 27 / 0.3);
+}
+
+.tour::backdrop {
+  background: rgb(11 30 24 / 0.6);
+}
+
+/* The highlight's own shadow dims the rest of the page instead. */
+.tour-pointing::backdrop {
+  background: transparent;
+}
+
+.tour-spot {
+  position: fixed;
+  border-radius: 10px;
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 200vmax rgb(11 30 24 / 0.6);
+  pointer-events: none;
+}
+
+.tour h2:focus {
+  outline: 0;
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tour-actions .detail {
+  margin-right: auto;
+}
+
 /* Profile */
 .profile {
   display: grid;

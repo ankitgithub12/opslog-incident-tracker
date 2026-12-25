@@ -8,7 +8,9 @@ import { env } from './config/env.js';
 import { STATUSES } from './constants.js';
 import { Incident } from './models/Incident.js';
 import { Notification } from './models/Notification.js';
+import { Rota } from './models/Rota.js';
 import { Service } from './models/Service.js';
+import { ShiftChange } from './models/ShiftChange.js';
 import { User } from './models/User.js';
 
 const DEMO_PASSWORD = 'opslog-demo';
@@ -113,7 +115,7 @@ async function seed() {
   }
 
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([User, Service, Incident, Notification].map((model) => model.deleteMany({})));
+  await Promise.all([User, Service, Incident, Notification, Rota, ShiftChange].map((model) => model.deleteMany({})));
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const users = await User.create(USERS.map((user) => ({ ...user, passwordHash })));

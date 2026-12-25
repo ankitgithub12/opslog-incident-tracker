@@ -6,7 +6,7 @@ import { setToken } from '../api/client.js';
 import { App } from '../App.jsx';
 import { mockApi } from '../test/mockApi.js';
 
-const admin = { id: 'u1', name: 'Asha', email: 'asha@example.com', role: 'admin' };
+const admin = { id: 'u1', name: 'Asha', email: 'asha@example.com', role: 'admin', tourSeenAt: '2026-01-01T00:00:00Z' };
 
 beforeEach(() => setToken('abc'));
 

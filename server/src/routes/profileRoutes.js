@@ -10,6 +10,7 @@ export const profileRoutes = Router();
 profileRoutes.use(authenticate);
 profileRoutes.get('/', profileController.getProfile);
 profileRoutes.patch('/', validate({ body: updateProfileSchema }), profileController.updateProfile);
+profileRoutes.post('/tour', profileController.markTourSeen);
 profileRoutes.post(
   '/password',
   validate({ body: changePasswordSchema }),

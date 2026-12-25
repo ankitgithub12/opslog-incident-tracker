@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '../test/mockApi.js';
-import { api, getToken, onSessionExpired, setToken } from './client.js';
+import { api, getToken, onSessionExpired, renewToken, setToken } from './client.js';
 
 describe('api', () => {
   afterEach(() => onSessionExpired(null));
@@ -31,6 +31,25 @@ describe('api', () => {
       message: 'Check it',
       fields: { name: 'Too short' },
     });
+  });
+
+  it('keeps the session when another request is refused while the token is being replaced', async () => {
+    const expired = vi.fn();
+    onSessionExpired(expired);
+    setToken('old');
+    mockApi({
+      'GET /api/updates': [401, { error: { code: 'UNAUTHENTICATED', message: 'Please log in' } }],
+      'POST /api/profile/password': [200, { token: 'new' }],
+    });
+
+    await renewToken(async () => {
+      const reply = await api.post('/profile/password', {});
+      await expect(api.get('/updates')).rejects.toMatchObject({ status: 401 });
+      return reply;
+    });
+
+    expect(getToken()).toBe('new');
+    expect(expired).not.toHaveBeenCalled();
   });
 
   it('explains a network failure', async () => {

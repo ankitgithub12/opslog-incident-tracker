@@ -23,6 +23,10 @@ export function updateProfile(userId, { name, workspace }) {
   return User.findByIdAndUpdate(userId, changes, { returnDocument: 'after' });
 }
 
+/** Leaves `updatedAt` alone, because nobody else's page needs to change. */
+export const markTourSeen = (userId) =>
+  User.updateOne({ _id: userId }, { tourSeenAt: new Date() }, { timestamps: false });
+
 /** Ends every session, then returns a new token so the person making the change stays logged in. */
 export async function changePassword(userId, { currentPassword, newPassword }) {
   const { passwordHash } = await User.findById(userId).select('+passwordHash');

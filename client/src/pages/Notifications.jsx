@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 export function Notifications() {
-  const { unread, reloadUnread } = useOutletContext();
+  const { unread, checkNow } = useOutletContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const [failure, setFailure] = useState(null);
   const page = Math.max(1, Number.parseInt(searchParams.get('page'), 10) || 1);
@@ -32,7 +32,7 @@ export function Notifications() {
     try {
       // Anything that arrived after the list was loaded stays unread.
       await api.post('/notifications/read-all', { until: data.asOf });
-      reloadUnread();
+      checkNow();
     } catch (err) {
       setFailure(err);
     }
@@ -40,7 +40,7 @@ export function Notifications() {
 
   // Following the link matters more than this, so if it fails the notification just stays unread.
   const markRead = ({ id, read }) => {
-    if (!read) api.patch(`/notifications/${id}/read`).then(reloadUnread, () => {});
+    if (!read) api.patch(`/notifications/${id}/read`).then(checkNow, () => {});
   };
 
   return (

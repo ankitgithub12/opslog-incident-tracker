@@ -1,12 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getToken, setToken } from '../api/client.js';
 import { App } from '../App.jsx';
 import { mockApi } from '../test/mockApi.js';
 
-const asha = { id: 'u1', name: 'Asha', email: 'asha@example.com', role: 'engineer' };
+const asha = { id: 'u1', name: 'Asha', email: 'asha@example.com', role: 'engineer', tourSeenAt: '2026-01-01T00:00:00Z' };
 const payments = { id: 's1', name: 'Payments API', description: '', isActive: true };
 const legacy = { id: 's2', name: 'Legacy app', description: '', isActive: false };
 const incident = {
@@ -29,6 +29,10 @@ const shared = {
   'GET /api/auth/me': [200, { user: asha }],
   'GET /api/users': [200, { users: [asha] }],
   'GET /api/services': [200, { services: [payments, legacy] }],
+  'GET /api/on-call?days=1': [
+    200,
+    { shifts: [{ day: 1, user: { id: 'u1', name: 'Asha' }, isCover: false, startsAt: '2026-01-01T12:30:00Z', endsAt: '2026-01-02T12:30:00Z' }] },
+  ],
 };
 
 function openPage(path, replies) {
@@ -133,11 +137,11 @@ describe('Notifications', () => {
     incident: { id: 'i1', title: incident.title, severity: 'SEV1' },
     createdAt: '2026-01-01T10:00:00.000Z',
   };
-  const unread = (count) => [200, { unread: count }];
+  const unread = (count) => [200, { version: 'v1', unread: count }];
 
   it('shows the unread count, and marks one as read when it is opened', async () => {
     const { user, replies } = openPage('/notifications', {
-      'GET /api/notifications/unread-count': unread(1),
+      'GET /api/updates': unread(1),
       'GET /api/notifications?page=1': page([notification]),
       'PATCH /api/notifications/n1/read': [200, { read: true }],
       'GET /api/incidents/i1': [200, { incident }],
@@ -145,7 +149,7 @@ describe('Notifications', () => {
 
     expect(await screen.findByRole('link', { name: 'Notifications, 1 unread' })).toBeInTheDocument();
     expect(await screen.findByText(/Ravi moved this to Investigating/)).toBeInTheDocument();
-    replies['GET /api/notifications/unread-count'] = unread(0);
+    replies['GET /api/updates'] = unread(0);
     await user.click(screen.getByRole('link', { name: incident.title }));
 
     expect(await screen.findByRole('heading', { name: incident.title })).toBeInTheDocument();
@@ -154,13 +158,13 @@ describe('Notifications', () => {
 
   it('marks everything shown as read', async () => {
     const { user, replies } = openPage('/notifications', {
-      'GET /api/notifications/unread-count': unread(1),
+      'GET /api/updates': unread(1),
       'GET /api/notifications?page=1': page([notification]),
       'POST /api/notifications/read-all': [200, { read: true }],
     });
 
     const button = await screen.findByRole('button', { name: 'Mark all as read' });
-    replies['GET /api/notifications/unread-count'] = unread(0);
+    replies['GET /api/updates'] = unread(0);
     replies['GET /api/notifications?page=1'] = page([{ ...notification, read: true }]);
     await user.click(button);
 
@@ -170,7 +174,7 @@ describe('Notifications', () => {
 
   it('says when there is nothing to show', async () => {
     openPage('/notifications', {
-      'GET /api/notifications/unread-count': unread(0),
+      'GET /api/updates': unread(0),
       'GET /api/notifications?page=1': page([]),
     });
 
@@ -186,13 +190,6 @@ describe('Team pages', () => {
       'href',
       '/incidents?status=unresolved&assignee=u1',
     );
-  });
-
-  it('lists a week of on-call shifts', async () => {
-    openPage('/on-call');
-
-    expect(await screen.findByText('On call now', { selector: '.pill' })).toBeInTheDocument();
-    expect(within(screen.getByRole('main')).getAllByText('Asha')).toHaveLength(7);
   });
 });
 
@@ -447,5 +444,154 @@ describe('Profile', () => {
 
     expect(await screen.findByText(/Check asha@example.com/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+  });
+});
+
+/** Returning to the tab makes the page check for changes at once. */
+const checkForChanges = () => act(async () => document.dispatchEvent(new Event('visibilitychange')));
+const updates = (version) => [200, { version, unread: 0 }];
+
+describe('Live updates', () => {
+  const list = 'GET /api/incidents?status=open';
+  const openList = (replies) => openPage('/incidents?status=open', { [list]: page([incident]), ...replies });
+
+  it('shows a new incident without a refresh', async () => {
+    const { replies } = openList({ 'GET /api/updates': updates('v1') });
+    await screen.findByText('Checkout is failing');
+    replies[list] = page([incident, { ...incident, id: 'i2', title: 'Search is down' }]);
+    replies['GET /api/updates'] = updates('v2');
+    await checkForChanges();
+
+    expect(await screen.findByText('Search is down')).toBeInTheDocument();
+  });
+
+  it('loads nothing again while nothing has changed', async () => {
+    const { urls } = openList({ 'GET /api/updates': updates('v1') });
+    await screen.findByText('Checkout is failing');
+    await checkForChanges();
+
+    const listUrl = '/api/incidents?status=open';
+    expect(urls().filter((url) => url === '/api/updates').length).toBeGreaterThan(1);
+    expect(urls().filter((url) => url === listUrl)).toHaveLength(1);
+  });
+
+  it('keeps what is on screen if an update fails', async () => {
+    const { replies, urls } = openList({ 'GET /api/updates': updates('v1') });
+    await screen.findByText('Checkout is failing');
+    replies[list] = new Error('No connection');
+    replies['GET /api/updates'] = updates('v2');
+    await checkForChanges();
+
+    await waitFor(() => expect(urls().filter((url) => url === '/api/incidents?status=open')).toHaveLength(2));
+    expect(screen.getByText('Checkout is failing')).toBeInTheDocument();
+  });
+
+  it('does not throw away a root cause that someone is typing', async () => {
+    const investigating = { ...incident, status: 'investigating' };
+    const resolved = { ...incident, status: 'resolved', rootCause: 'The certificate expired.' };
+    const { user, replies } = openPage('/incidents/i1', {
+      'GET /api/incidents/i1': [200, { incident: investigating }],
+      'GET /api/updates': updates('v1'),
+    });
+    await user.type(await screen.findByLabelText('Root cause'), 'My long explanation');
+    replies['GET /api/incidents/i1'] = [200, { incident: resolved }];
+    replies['GET /api/updates'] = updates('v2');
+    await checkForChanges();
+
+    const showLatest = await screen.findByRole('button', { name: 'show the latest version' });
+    expect(screen.getByLabelText('Root cause')).toHaveValue('My long explanation');
+    await user.click(showLatest);
+    expect(await screen.findByText('The certificate expired.')).toBeInTheDocument();
+  });
+});
+
+describe('On-call schedule', () => {
+  const vikram = { id: 'u2', name: 'Vikram' };
+  const shift = (day, person, isCover = false) => ({
+    day,
+    user: { id: person.id, name: person.name },
+    isCover,
+    startsAt: new Date(day * 86_400_000).toISOString(),
+    endsAt: new Date((day + 1) * 86_400_000).toISOString(),
+  });
+  const schedule = {
+    shifts: [shift(20_000, asha), shift(20_001, vikram, true)],
+    members: [asha, vikram],
+    isDefault: false,
+  };
+  const replies = { 'GET /api/on-call': [200, schedule], 'GET /api/users': [200, { users: [asha, vikram] }] };
+  const asAdmin = { ...replies, 'GET /api/auth/me': [200, { user: { ...asha, role: 'admin' } }] };
+  const lastBody = (method) =>
+    JSON.parse(fetch.mock.calls.findLast(([, options]) => options?.method === method)[1].body);
+
+  it('shows who is on call, without letting engineers change it', async () => {
+    openPage('/on-call', replies);
+
+    expect(await screen.findByText('On call now', { selector: '.pill' })).toBeInTheDocument();
+    expect(screen.getByText('Covering')).toBeInTheDocument();
+    expect(screen.getByText('Only admins can change the schedule.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change/ })).not.toBeInTheDocument();
+  });
+
+  it('lets an admin put someone on one shift', async () => {
+    const { user } = openPage('/on-call', { ...asAdmin, 'PUT /api/on-call/shifts/20000': [200, {}] });
+    await user.click((await screen.findAllByRole('button', { name: /Change the shift/ }))[0]);
+    await user.selectOptions(screen.getByLabelText(/On call from/), 'Vikram');
+    await user.click(screen.getByRole('button', { name: 'Save shift' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save shift' })).not.toBeInTheDocument());
+    expect(lastBody('PUT')).toEqual({ userId: 'u2' });
+  });
+
+  it('lets an admin reorder and remove people', async () => {
+    const { user } = openPage('/on-call', { ...asAdmin, 'PUT /api/on-call/rota': [200, {}] });
+    await user.click(await screen.findByRole('button', { name: 'Change rota' }));
+    await user.click(screen.getByRole('button', { name: 'Move Vikram up' }));
+    await user.click(screen.getByRole('button', { name: 'Save rota' }));
+    await waitFor(() => expect(lastBody('PUT')).toEqual({ members: ['u2', 'u1'] }));
+
+    await user.click(await screen.findByRole('button', { name: 'Change rota' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Asha' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Vikram' }));
+    expect(screen.getByRole('button', { name: 'Save rota' })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText('Add someone'), 'Asha');
+    await user.click(screen.getByRole('button', { name: 'Save rota' }));
+    await waitFor(() => expect(lastBody('PUT')).toEqual({ members: ['u1'] }));
+  });
+});
+
+describe('Tour', () => {
+  const { tourSeenAt, ...newcomer } = asha;
+  // jsdom has no layout, so say that everything is visible.
+  beforeEach(() => vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}]));
+  afterEach(() => vi.restoreAllMocks());
+  const seenRequests = (urls) => urls().filter((url) => url === '/api/profile/tour');
+
+  it('opens on the first login, and is remembered when skipped', async () => {
+    const { user, urls } = openPage('/services', {
+      'GET /api/auth/me': [200, { user: newcomer }],
+      'POST /api/profile/tour': [200, {}],
+    });
+    expect(await screen.findByRole('dialog', { name: 'Welcome to OpsLog' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('dialog', { name: 'Start with the dashboard' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Skip tour' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(seenRequests(urls)).toHaveLength(1);
+  });
+
+  it('stays closed after that, and can be taken again from the profile', async () => {
+    const { user, urls } = openPage('/profile', {
+      'GET /api/auth/me': [200, { user: { ...asha, createdAt: tourSeenAt } }],
+    });
+    const again = await screen.findByRole('button', { name: 'Take the tour' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(again);
+
+    expect(screen.getByRole('dialog', { name: 'Welcome to OpsLog' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Skip tour' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(seenRequests(urls)).toHaveLength(0);
   });
 });

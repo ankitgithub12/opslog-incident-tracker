@@ -2,10 +2,24 @@ const TOKEN_KEY = 'opslog.token';
 const UNREACHABLE = "Can't reach the server. Please try again.";
 
 let sessionExpiredListener = null;
+let renewing = false;
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token);
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+
+/**
+ * Runs a request that ends the current session and replies with a new token.
+ * Other requests may be refused meanwhile, which must not log the person out.
+ */
+export async function renewToken(request) {
+  renewing = true;
+  try {
+    setToken((await request()).token);
+  } finally {
+    renewing = false;
+  }
+}
 
 /** Registers the one function to call when the server rejects the saved token. */
 export function onSessionExpired(listener) {
@@ -51,7 +65,7 @@ async function request(method, path, body) {
   if (response.ok && data) return data;
 
   // Skip this if the user has logged in again since the request was sent.
-  if (response.status === 401 && token && token === getToken()) {
+  if (response.status === 401 && !renewing && token && token === getToken()) {
     clearToken();
     sessionExpiredListener?.();
   }
@@ -62,4 +76,5 @@ export const api = {
   get: (path) => request('GET', path),
   post: (path, body) => request('POST', path, body),
   patch: (path, body) => request('PATCH', path, body),
+  put: (path, body) => request('PUT', path, body),
 };

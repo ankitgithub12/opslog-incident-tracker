@@ -15,7 +15,9 @@ An incident tracker for small engineering teams. Record an outage, take it throu
 - **Search and filters.** Filter by status, severity, service or "assigned to me". Filters stay in the URL, so refresh, Back and shared links keep them.
 - **Dashboard.** Unresolved incidents by severity, average time to fix compared with the month before, the most affected services, root causes waiting for review, and fixes per day. Every number comes from the database.
 - **Notifications.** A bell shows how many are unread. You are told when you are assigned or unassigned, when someone else comments on or moves an incident you reported or are assigned to, and about every new SEV1.
-- **Team and on-call.** A team list, and a daily on-call rota that everyone takes turns in.
+- **Team and on-call.** A team list, and a schedule of who is on call for the next two weeks. Admins choose who takes turns and in what order, and can put someone else on a single shift.
+- **Live updates.** Pages show other people's changes within a few seconds, without a refresh and without losing what you are typing.
+- **First-login tour.** A short, skippable walk around the app. You can take it again from your profile.
 - **Safe simultaneous edits.** If two people update an incident's status at the same time, the second is told and shown the latest version.
 
 ## Technologies
@@ -77,6 +79,7 @@ Every route except register, login, Google sign-in and password reset needs an `
 | `GET /api/auth/me` | The current user |
 | `GET /api/profile`, `PATCH /api/profile` | How you log in and your incident counts, and changing your name or team |
 | `POST /api/profile/password` | Change your password. Ends your other sessions and returns a new token |
+| `POST /api/profile/tour` | Remember that you have seen the tour |
 | `GET /api/users` | People an incident can be assigned to |
 | `GET /api/services` | List services |
 | `POST /api/services`, `PATCH /api/services/:id` | Add or change a service (admin) |
@@ -87,8 +90,11 @@ Every route except register, login, Google sign-in and password reset needs an `
 | `POST /api/incidents/:id/comments` | Add a comment |
 | `GET /api/dashboard` | Dashboard numbers. `days` (1, 7 or 30) sets the period for the latest incidents and top services |
 | `GET /api/notifications` | Your notifications, with `page` and `limit` |
-| `GET /api/notifications/unread-count` | How many are unread |
 | `PATCH /api/notifications/:id/read`, `POST /api/notifications/read-all` | Mark one or all as read |
+| `GET /api/on-call` | Who is on call, for the next `days` shifts (14 unless you say otherwise, up to 28) |
+| `PUT /api/on-call/rota` | Choose who takes turns, in order (admin) |
+| `PUT /api/on-call/shifts/:day` | Put someone on one shift, or go back to the rota (admin) |
+| `GET /api/updates` | A version that changes whenever the data does, and your unread count. Open pages ask for it every 5 seconds |
 
 Errors always look like `{ "error": { "code", "message", "fields" } }`, where `fields` is included only when specific fields are at fault.
 
@@ -169,7 +175,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 137 API tests, which run against a real temporary MongoDB, and 84 React tests. The API tests need about 500 MB of free disk space.
+There are 151 API tests, which run against a real temporary MongoDB, and 90 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -225,14 +231,14 @@ Links work once and expire after 30 minutes, and only a hash of each one is save
 - If a reset email can't be sent, the reason goes to the server's log. The page can't say so without showing which emails have accounts.
 - There is no email verification.
 - The workspace name is saved as a label on the account. Everyone shares the same incidents.
-- The on-call rota is worked out from the team list, so it shifts when someone joins, and nobody is notified.
+- Shifts always change over at 18:00 India time, and nobody is notified when the schedule changes. If two admins save the rota together, the last save wins.
 - The login limit is counted in memory for each IP address, so it resets when the server restarts, and people in one office share it.
 - Resolved incidents can't be reopened.
 - Someone with an out-of-date page can replace a newer assignee without a warning. The timeline records both changes.
 - If two admins edit the same service at once, the last save wins.
 - An incident reported at the same moment its service is deactivated is still accepted.
 - If the connection drops after an incident is saved, sending the form again creates a second one.
-- Only the notification bell updates by itself, every 30 seconds. Refresh other pages to see people's changes.
+- Live updates ask the server every 5 seconds instead of keeping a connection open. That is simple and works on free hosting, but a much larger team would need WebSockets or server-sent events.
 - Notifications appear inside the app only, not by email.
 - Search covers incident titles only.
 - A timeline grows inside its incident, which would need changing for incidents with thousands of comments.
