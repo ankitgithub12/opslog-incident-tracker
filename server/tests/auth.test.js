@@ -39,6 +39,12 @@ describe('POST /api/auth/register', () => {
     expect(saved.role).toBe('engineer');
   });
 
+  it('saves the workspace name', async () => {
+    const res = await register({ ...asha, workspace: ' Payments Platform ' });
+
+    expect(res.body.user.workspace).toBe('Payments Platform');
+  });
+
   it('rejects an email already in use, whatever its letter case', async () => {
     await register(asha);
     const res = await register({ ...asha, email: 'ASHA@Example.com' });
@@ -50,7 +56,8 @@ describe('POST /api/auth/register', () => {
 
   it.each([
     ['shorter than 8 characters', 'short'],
-    ['longer than the 72 bytes bcrypt can use', 'é'.repeat(37)],
+    ['with only letters', 'correcthorse'],
+    ['longer than the 72 bytes bcrypt can use', `1${'é'.repeat(36)}`],
   ])('rejects a password %s', async (_, password) => {
     const res = await register({ ...asha, password });
 

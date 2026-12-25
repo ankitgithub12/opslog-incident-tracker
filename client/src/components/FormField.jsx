@@ -4,9 +4,18 @@ import { Icon } from './Icon.jsx';
 /**
  * A labelled input with optional help text and a server error beneath it.
  * Set `as` to "select" or "textarea" for other kinds of input, and `icon` to show one inside it.
- * Password inputs get a button that shows what was typed.
+ * `labelAction` sits at the end of the label's line. Password inputs get a button that shows what was typed.
  */
-export function FormField({ as: Input = 'input', label, hint, error, icon, type, ...inputProps }) {
+export function FormField({
+  as: Input = 'input',
+  label,
+  labelAction,
+  hint,
+  error,
+  icon,
+  type,
+  ...inputProps
+}) {
   const id = useId();
   const [passwordShown, setPasswordShown] = useState(false);
   const isPassword = type === 'password';
@@ -15,9 +24,12 @@ export function FormField({ as: Input = 'input', label, hint, error, icon, type,
 
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <div className="field-label">
+        <label htmlFor={id}>{label}</label>
+        {labelAction}
+      </div>
       <div className={icon ? 'input with-icon' : 'input'}>
-        {icon && <Icon name={icon} />}
+        {icon && <Icon name={icon} size={18} />}
         <Input
           id={id}
           type={passwordShown ? 'text' : type}
@@ -32,7 +44,7 @@ export function FormField({ as: Input = 'input', label, hint, error, icon, type,
             aria-label={passwordShown ? 'Hide password' : 'Show password'}
             onClick={() => setPasswordShown(!passwordShown)}
           >
-            <Icon name={passwordShown ? 'hide' : 'show'} />
+            <Icon name={passwordShown ? 'hide' : 'show'} size={18} />
           </button>
         )}
       </div>

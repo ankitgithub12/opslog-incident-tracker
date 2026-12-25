@@ -15,9 +15,9 @@ export function formatDuration(totalMinutes) {
     .join(' ');
 }
 
-const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' });
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'narrow' });
 
-/** How long ago something happened, such as "3 hr. ago" or "yesterday". */
+/** How long ago something happened, such as "3h ago" or "yesterday". */
 export function formatRelative(value, now = Date.now()) {
   const minutes = Math.floor((now - new Date(value)) / 60_000);
   if (minutes < 1) return 'just now';
@@ -25,3 +25,10 @@ export function formatRelative(value, now = Date.now()) {
   if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), 'hour');
   return relative.format(-Math.floor(minutes / 1440), 'day');
 }
+
+const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+export const formatTime = (value) => time.format(new Date(value));
+
+/** A short name for an incident, such as "INC-4F2A". Not guaranteed to be unique. */
+export const incidentCode = (id) => `INC-${id.slice(-4).toUpperCase()}`;

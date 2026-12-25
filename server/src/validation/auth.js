@@ -9,9 +9,16 @@ const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Enter at least 2 characters').max(80, 'Use 80 characters or fewer'),
   email,
+  workspace: z
+    .string()
+    .trim()
+    .min(2, 'Enter at least 2 characters')
+    .max(80, 'Use 80 characters or fewer')
+    .optional(),
   password: z
     .string()
     .min(8, 'Use at least 8 characters')
+    .regex(/[^\p{L}\s]/u, 'Add a number or symbol')
     .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'This password is too long'),
 });
 

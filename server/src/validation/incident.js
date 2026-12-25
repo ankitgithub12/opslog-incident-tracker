@@ -23,7 +23,8 @@ export const createIncidentSchema = z.object({
 });
 
 export const listIncidentsSchema = z.object({
-  status: status.optional(),
+  // 'unresolved' covers both open and investigating.
+  status: z.enum([...STATUSES, 'unresolved'], 'Choose a valid status').optional(),
   severity: severity.optional(),
   service: objectId.optional(),
   assignee: objectId.optional(),

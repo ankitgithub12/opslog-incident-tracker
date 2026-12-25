@@ -44,71 +44,100 @@ function openPage(path, replies) {
 
 beforeEach(() => setToken('abc'));
 
+const dashboard = (changes) => [
+  200,
+  {
+    unresolved: { total: 0, bySeverity: { SEV1: 0, SEV2: 0, SEV3: 0, SEV4: 0 }, services: 0, assigned: 0 },
+    fixes: { averageMinutes: null, previousAverageMinutes: null, trend: [], resolvedTimes: [] },
+    topServices: [],
+    latest: [],
+    reviews: [],
+    ...changes,
+  },
+];
+
 describe('Dashboard', () => {
-  it('shows the metrics', async () => {
+  it('shows what is unresolved and how fast incidents are fixed', async () => {
     openPage('/', {
-      'GET /api/dashboard': [
-        200,
-        {
-          openBySeverity: { SEV1: 2, SEV2: 0, SEV3: 1, SEV4: 0 },
-          avgResolutionMinutes: 135,
-          topServices: [{ serviceId: 's1', name: 'Payments API', count: 7 }],
+      'GET /api/dashboard?days=7': dashboard({
+        unresolved: { total: 3, bySeverity: { SEV1: 2, SEV2: 0, SEV3: 1, SEV4: 0 }, services: 2, assigned: 1 },
+        fixes: {
+          averageMinutes: 82,
+          previousAverageMinutes: 100,
+          trend: [90, 74],
+          resolvedTimes: [new Date().toISOString()],
         },
-      ],
-    });
-
-    expect(await screen.findByText('2 h 15 min')).toBeInTheDocument();
-    expect(screen.getByText('Payments API')).toBeInTheDocument();
-  });
-
-  it('totals the unresolved incidents and lists the latest ones', async () => {
-    openPage('/', {
-      'GET /api/dashboard': [
-        200,
-        {
-          openBySeverity: { SEV1: 2, SEV2: 0, SEV3: 1, SEV4: 0 },
-          avgResolutionMinutes: 135,
-          topServices: [],
-        },
-      ],
-      'GET /api/incidents?limit=5': page([incident]),
+        topServices: [{ serviceId: 's1', name: 'Payments API', count: 7 }],
+        latest: [incident],
+      }),
     });
 
     const unresolved = await screen.findByRole('region', { name: 'Unresolved incidents' });
     expect(within(unresolved).getByText('3', { selector: '.figure' })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: incident.title })).toHaveAttribute('href', '/incidents/i1');
+    expect(within(unresolved).getByText('1 assigned · 2 triaging')).toBeInTheDocument();
+    expect(screen.getByText('2 SEV1 active')).toBeInTheDocument();
+    expect(screen.getByText('1 h 22 min')).toBeInTheDocument();
+    expect(screen.getByText('18% faster')).toBeInTheDocument();
+    expect(screen.getByText('1 resolved')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Payments API' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: incident.title })).toHaveAttribute('href', '/incidents/i1');
+  });
+
+  it('changes the period', async () => {
+    const { user } = openPage('/', {
+      'GET /api/dashboard?days=7': dashboard(),
+      'GET /api/dashboard?days=30': dashboard({ latest: [incident] }),
+    });
+
+    expect(await screen.findByText('No incidents were reported in this period.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '30d' }));
+
+    expect(await screen.findByRole('link', { name: incident.title })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '30d' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('says so when there is no data yet', async () => {
-    openPage('/', {
-      'GET /api/dashboard': [
-        200,
-        {
-          openBySeverity: { SEV1: 0, SEV2: 0, SEV3: 0, SEV4: 0 },
-          avgResolutionMinutes: null,
-          topServices: [],
-        },
-      ],
-    });
+    openPage('/', { 'GET /api/dashboard?days=7': dashboard() });
 
     expect(await screen.findByText('No data yet')).toBeInTheDocument();
+    expect(screen.getByText('Nothing is waiting for review.')).toBeInTheDocument();
   });
 
   it('offers a retry when loading fails', async () => {
-    const { user, replies } = openPage('/', { 'GET /api/dashboard': new TypeError('Failed to fetch') });
+    const { user, replies } = openPage('/', { 'GET /api/dashboard?days=7': new TypeError('Failed to fetch') });
 
     const retry = await screen.findByRole('button', { name: 'Try again' });
-    replies['GET /api/dashboard'] = [
-      200,
-      {
-        openBySeverity: { SEV1: 0, SEV2: 0, SEV3: 0, SEV4: 0 },
-        avgResolutionMinutes: 45,
-        topServices: [],
-      },
-    ];
+    replies['GET /api/dashboard?days=7'] = dashboard();
     await user.click(retry);
 
-    expect(await screen.findByText('45 min')).toBeInTheDocument();
+    expect(await screen.findByText('No data yet')).toBeInTheDocument();
+  });
+});
+
+describe('Sidebar', () => {
+  it('shows the unresolved count and who is on call', async () => {
+    openPage('/team', { 'GET /api/incidents?status=unresolved&limit=1': page([incident], { total: 5 }) });
+
+    expect(await screen.findByRole('link', { name: /^Incidents 5 ?unresolved$/ })).toBeInTheDocument();
+    expect(await screen.findByText(/All services · Ends/)).toBeInTheDocument();
+  });
+});
+
+describe('Team pages', () => {
+  it('lists the team', async () => {
+    openPage('/team');
+
+    expect(await screen.findByRole('link', { name: 'Unresolved incidents for Asha' })).toHaveAttribute(
+      'href',
+      '/incidents?status=unresolved&assignee=u1',
+    );
+  });
+
+  it('lists a week of on-call shifts', async () => {
+    openPage('/on-call');
+
+    expect(await screen.findByText('On call now', { selector: '.pill' })).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getAllByText('Asha')).toHaveLength(7);
   });
 });
 

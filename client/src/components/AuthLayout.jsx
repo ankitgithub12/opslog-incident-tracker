@@ -1,12 +1,16 @@
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
+import { Icon } from './Icon.jsx';
 import { Logo } from './Logo.jsx';
-import { ProductPreview } from './ProductPreview.jsx';
 
-const README_URL = 'https://github.com/ankitgithub12/opslog-incident-tracker#run-it';
+const HELP_URL = 'https://github.com/ankitgithub12/opslog-incident-tracker#run-it';
 
-/** The shared frame for login and registration. Logged-in users are sent on to the app. */
-export function AuthLayout({ title, description, children }) {
+/**
+ * The shared frame for login and registration. Logged-in users are sent on to the app.
+ * `pitch`, `detail` and `preview` fill the green panel. The certification, uptime, status and
+ * security lines are sample text from the design, not facts about this project.
+ */
+export function AuthLayout({ title, description, pitch, detail, preview, wide = false, children }) {
   const { user, loading, notice } = useAuth();
   const { state } = useLocation();
 
@@ -17,20 +21,33 @@ export function AuthLayout({ title, description, children }) {
     <div className="auth">
       <title>{`${title} | OpsLog`}</title>
       <aside className="auth-sign">
-        <Logo />
-        <div className="auth-story">
-          <p className="auth-pitch">Every outage, from first report to root cause.</p>
-          <p className="auth-detail">
-            Record what broke, agree who is on it, and keep the reason it happened.
-          </p>
-          <ProductPreview />
+        <div className="auth-bar">
+          <Logo />
+          <span className="auth-tag">Incident Workspace</span>
         </div>
-        <p className="auth-note">Built with MongoDB, Express, React and Node.js</p>
+        <div className="auth-story">
+          <p className="auth-pitch">{pitch}</p>
+          <p className="auth-detail">{detail}</p>
+          {preview}
+        </div>
+        <div className="auth-bar auth-trust">
+          <span>
+            <Icon name="verified" size={16} />
+            SOC 2 Type II certified
+          </span>
+          <strong>99.99% Uptime SLA</strong>
+        </div>
       </aside>
-      <main className="auth-main">
+      <main className={wide ? 'auth-main auth-wide' : 'auth-main'}>
+        <div className="auth-bar">
+          <span className="auth-status">All systems operational</span>
+          <a href={HELP_URL}>Need help?</a>
+        </div>
         <div className="auth-form">
-          <h1>{title}</h1>
-          <p className="detail">{description}</p>
+          <div>
+            <h1>{title}</h1>
+            <p>{description}</p>
+          </div>
           {notice && (
             <p role="status" className="notice">
               {notice}
@@ -38,8 +55,9 @@ export function AuthLayout({ title, description, children }) {
           )}
           {children}
         </div>
-        <p className="auth-note">
-          Trying the demo? The logins are in the <a href={README_URL}>README</a>.
+        <p className="auth-security">
+          <Icon name="shield" size={15} />
+          Protected by enterprise SSO &amp; 256-bit TLS
         </p>
       </main>
     </div>

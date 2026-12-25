@@ -130,7 +130,7 @@ export function IncidentList() {
             Search
           </button>
         </form>
-        {select('status', 'Status', 'Any status', Object.entries(STATUSES))}
+        {select('status', 'Status', 'Any status', [['unresolved', 'Unresolved'], ...Object.entries(STATUSES)])}
         {select(
           'severity',
           'Severity',

@@ -1,3 +1,4 @@
+import { UNRESOLVED } from '../constants.js';
 import { Incident } from '../models/Incident.js';
 import { Service } from '../models/Service.js';
 import { User } from '../models/User.js';
@@ -38,6 +39,7 @@ export async function getIncident(id) {
 
 export async function listIncidents({ q, page, limit, ...exactFilters }) {
   const filter = { ...exactFilters };
+  if (filter.status === 'unresolved') filter.status = { $in: UNRESOLVED };
   if (q) filter.title = { $regex: escapeRegex(q), $options: 'i' };
 
   const [items, total] = await Promise.all([

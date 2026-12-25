@@ -13,10 +13,10 @@ export function createToken(userId) {
   return jwt.sign({}, env.JWT_SECRET, { subject: userId, expiresIn: env.JWT_EXPIRES_IN });
 }
 
-export async function register({ name, email, password }) {
+export async function register({ password, ...details }) {
   const passwordHash = await bcrypt.hash(password, HASH_COST);
   // A repeated email is caught by the unique index, which also covers simultaneous requests.
-  const user = await User.create({ name, email, passwordHash });
+  const user = await User.create({ ...details, passwordHash });
   return { token: createToken(user.id), user };
 }
 
@@ -43,5 +43,5 @@ export async function findUserByToken(token) {
 
 /** Only what the assignee picker needs, so email addresses stay private. */
 export function listUsers() {
-  return User.find().select('name role').sort({ name: 1 });
+  return User.find().select('name role').sort({ name: 1, _id: 1 });
 }

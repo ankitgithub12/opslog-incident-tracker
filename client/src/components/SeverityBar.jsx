@@ -2,21 +2,27 @@ import { SEVERITIES } from '../constants.js';
 import { SeverityBadge } from './SeverityBadge.jsx';
 
 /** How unresolved incidents divide by severity. The labelled counts below repeat what the bar shows. */
-export function SeverityBar({ counts }) {
-  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-
+export function SeverityBar({ unresolved: { total, bySeverity, services, assigned } }) {
   return (
     <>
-      <p className="figure">{total}</p>
+      <div className="figure-line">
+        <span className="figure">{total}</span>
+        <span className="detail">
+          active across {services} {services === 1 ? 'service' : 'services'}
+        </span>
+        <span className="detail">
+          {assigned} assigned · {total - assigned} triaging
+        </span>
+      </div>
       <div className="severity-bar" aria-hidden="true">
         {Object.keys(SEVERITIES)
-          .filter((severity) => counts[severity] > 0)
+          .filter((severity) => bySeverity[severity] > 0)
           .map((severity) => (
             <span
               key={severity}
               className={`severity-${severity.toLowerCase()}`}
-              style={{ flexGrow: counts[severity] }}
-              title={`${severity}: ${counts[severity]} of ${total}`}
+              style={{ flexGrow: bySeverity[severity] }}
+              title={`${severity}: ${bySeverity[severity]} of ${total}`}
             />
           ))}
       </div>
@@ -24,7 +30,7 @@ export function SeverityBar({ counts }) {
         {Object.entries(SEVERITIES).map(([severity, meaning]) => (
           <li key={severity}>
             <SeverityBadge severity={severity} />
-            <span className="count">{counts[severity]}</span>
+            <span className="count">{bySeverity[severity]}</span>
             <span className="detail">{meaning}</span>
           </li>
         ))}

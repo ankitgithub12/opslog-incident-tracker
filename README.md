@@ -4,7 +4,7 @@ An incident tracker for small engineering teams. Record an outage, take it throu
 
 **The problem:** small teams often handle outages in chat. A week later, nobody can say what broke, who fixed it, why it happened or how long it took. OpsLog keeps that record and won't let an incident be resolved until someone writes down the root cause.
 
-![Dashboard with unresolved incidents by severity, average time to fix, and the services with the most incidents](docs/screenshots/dashboard.png)
+![Dashboard with unresolved incidents, average time to fix, latest incidents, top services, root cause reviews and fixes per day](docs/screenshots/dashboard.png)
 
 ## Features
 
@@ -13,7 +13,8 @@ An incident tracker for small engineering teams. Record an outage, take it throu
 - **Enforced workflow.** `Open → Investigating → Resolved → Closed`, one step at a time. Resolving requires a root cause, and closed incidents can't be changed.
 - **Automatic timeline.** Every status change, assignment and comment is recorded with who did it and when.
 - **Search and filters.** Filter by status, severity, service or "assigned to me". Filters stay in the URL, so refresh, Back and shared links keep them.
-- **Dashboard.** Unresolved incidents by severity, average time to fix, and the services with the most incidents.
+- **Dashboard.** Unresolved incidents by severity, average time to fix compared with the month before, the most affected services, root causes waiting for review, and fixes per day. Every number comes from the database.
+- **Team and on-call.** A team list, and a daily on-call rota that everyone takes turns in.
 - **Safe simultaneous edits.** If two people update an incident's status at the same time, the second is told and shown the latest version.
 
 ## Technologies
@@ -73,12 +74,12 @@ Every route except register and login needs an `Authorization: Bearer <token>` h
 | `GET /api/users` | People an incident can be assigned to |
 | `GET /api/services` | List services |
 | `POST /api/services`, `PATCH /api/services/:id` | Add or change a service (admin) |
-| `GET /api/incidents` | List, with `status`, `severity`, `service`, `assignee`, `q`, `page` and `limit` |
+| `GET /api/incidents` | List, with `status` (or `unresolved`), `severity`, `service`, `assignee`, `q`, `page` and `limit` |
 | `POST /api/incidents`, `GET /api/incidents/:id` | Report or view an incident |
 | `PATCH /api/incidents/:id/status` | Move to the next step |
 | `PATCH /api/incidents/:id/assignee` | Assign or unassign |
 | `POST /api/incidents/:id/comments` | Add a comment |
-| `GET /api/dashboard` | Dashboard numbers |
+| `GET /api/dashboard` | Dashboard numbers. `days` (1, 7 or 30) sets the period for the latest incidents and top services |
 
 Errors always look like `{ "error": { "code", "message", "fields" } }`, where `fields` is included only when specific fields are at fault.
 
@@ -140,9 +141,13 @@ Open <http://localhost:5173> and log in with a demo account. The password for al
 |---|---|
 | ![Incident list with filters](docs/screenshots/incidents.png) | ![An incident with its progress, timeline and actions](docs/screenshots/incident-detail.png) |
 
-| Login | Services (admin) |
+| Login | Create account |
 |---|---|
-| ![Login page](docs/screenshots/login.png) | ![Service management](docs/screenshots/services.png) |
+| ![Login page](docs/screenshots/login.png) | ![Registration page](docs/screenshots/register.png) |
+
+| Services (admin) |
+|---|
+| ![Service management](docs/screenshots/services.png) |
 
 | Phone: list | Phone: one incident |
 |---|---|
@@ -155,7 +160,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 78 API tests, which run against a real temporary MongoDB, and 50 React tests. The API tests need about 500 MB of free disk space.
+There are 85 API tests, which run against a real temporary MongoDB, and 64 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -174,7 +179,11 @@ Problems found and fixed while testing:
 ## Known limitations
 
 - The login token is kept in `localStorage`, so a cross-site scripting bug could expose it.
-- There is no password reset or email verification.
+- Parts of the login and registration pages are sample design text, not facts about this project: the SOC 2, uptime, system status, SSO and TLS lines, and the preview cards, including Slack alerts and automatic assignment.
+- Google sign-in, Okta sign-in and password reset aren't connected. Their buttons say so.
+- There is no email verification.
+- The workspace name is saved as a label on the account. Everyone shares the same incidents.
+- The on-call rota is worked out from the team list, so it shifts when someone joins, and nobody is notified.
 - The login limit is counted in memory for each IP address, so it resets when the server restarts, and people in one office share it.
 - Resolved incidents can't be reopened.
 - Someone with an out-of-date page can replace a newer assignee without a warning. The timeline records both changes.

@@ -109,6 +109,17 @@ describe('GET /api/incidents', () => {
     expect(titles(await get('/api/incidents?status=open&severity=SEV1'))).toEqual(['Match']);
   });
 
+  it('treats "unresolved" as open or investigating', async () => {
+    for (const status of ['open', 'investigating', 'resolved', 'closed']) {
+      await createIncidentFor(engineer.user, { title: `This is ${status}`, status });
+    }
+
+    expect(titles(await get('/api/incidents?status=unresolved')).sort()).toEqual([
+      'This is investigating',
+      'This is open',
+    ]);
+  });
+
   it('filters by service and by assignee', async () => {
     const service = await createService();
     await createIncidentFor(engineer.user, { title: 'On service', service: service.id });

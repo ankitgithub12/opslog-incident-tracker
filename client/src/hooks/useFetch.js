@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 
 /**
- * Loads `path` and loads it again when it changes or `reload` is called.
+ * Loads `path` and loads it again when it or `refreshKey` changes, or `reload` is called.
  * Earlier data stays on screen until the new data arrives.
  */
-export function useFetch(path) {
+export function useFetch(path, refreshKey) {
   const [result, setResult] = useState({ data: null, error: null });
   const [attempt, setAttempt] = useState(0);
 
@@ -19,7 +19,7 @@ export function useFetch(path) {
     return () => {
       ignore = true;
     };
-  }, [path, attempt]);
+  }, [path, refreshKey, attempt]);
 
   return {
     ...result,

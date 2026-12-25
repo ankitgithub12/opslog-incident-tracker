@@ -61,13 +61,39 @@ describe('App', () => {
     });
     const user = renderApp('/register');
 
-    await user.type(await screen.findByLabelText('Name'), 'Asha');
-    await user.type(screen.getByLabelText('Email'), 'asha@example.com');
+    await user.type(await screen.findByLabelText('Full name'), 'Asha');
+    await user.type(screen.getByLabelText('Work email'), 'asha@example.com');
+    await user.type(screen.getByLabelText('Workspace name'), 'Payments');
     await user.type(screen.getByLabelText('Password'), 'correct-horse');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(await screen.findByText('This email is already in use')).toBeInTheDocument();
-    expect(screen.getByLabelText('Email')).toBeInvalid();
+    expect(screen.getByLabelText('Work email')).toBeInvalid();
+  });
+
+  it('says what is missing before sending a registration', async () => {
+    const fetchMock = mockApi({});
+    const user = renderApp('/register');
+
+    await user.type(await screen.findByLabelText('Full name'), 'Asha');
+    await user.type(screen.getByLabelText('Work email'), 'asha@example.com');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a name for your team workspace.');
+    expect(screen.getByLabelText('Workspace name')).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Google', "Google sign-in isn't connected yet. Please use your email and password."],
+    ['Okta SSO', "Okta sign-in isn't connected yet. Please use your email and password."],
+    ['Forgot password?', "Password reset isn't available yet."],
+  ])('explains that "%s" is not available', async (name, message) => {
+    const user = renderApp('/login');
+
+    await user.click(await screen.findByRole('button', { name }));
+
+    expect(screen.getByText(message)).toBeInTheDocument();
   });
 
   it('restores a saved session', async () => {
