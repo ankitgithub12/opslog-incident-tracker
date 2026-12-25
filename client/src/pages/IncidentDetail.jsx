@@ -1,0 +1,171 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { api } from '../api/client.js';
+import { FormError } from '../components/FormError.jsx';
+import { FormField } from '../components/FormField.jsx';
+import { LoadStatus } from '../components/LoadStatus.jsx';
+import { SeverityBadge } from '../components/SeverityBadge.jsx';
+import { StatusActions } from '../components/StatusActions.jsx';
+import { StatusRoute } from '../components/StatusRoute.jsx';
+import { Timeline } from '../components/Timeline.jsx';
+import { useFetch } from '../hooks/useFetch.js';
+import { useSubmit } from '../hooks/useSubmit.js';
+import { formatDateTime, formatDuration } from '../utils/format.js';
+
+const MS_PER_MINUTE = 60_000;
+
+function AssigneeForm({ assignee, onAssign }) {
+  const users = useFetch('/users').data?.users;
+  const { submit, saving, error } = useSubmit(({ assigneeId }) => onAssign(assigneeId || null));
+
+  if (!users) return <p>Assigned to {assignee?.name ?? 'nobody'}</p>;
+
+  return (
+    <form onSubmit={submit}>
+      <FormError error={error} />
+      <FormField
+        as="select"
+        label="Assigned to"
+        name="assigneeId"
+        defaultValue={assignee?.id ?? ''}
+        error={error?.fields?.assigneeId}
+      >
+        <option value="">Nobody</option>
+        {users.map((user) => (
+          <option key={user.id} value={user.id}>
+            {user.name}
+          </option>
+        ))}
+      </FormField>
+      <button type="submit" className="button-outline" disabled={saving}>
+        Save assignee
+      </button>
+    </form>
+  );
+}
+
+/** `onComment` returns whether the comment was saved, so a failed one isn't cleared. */
+function CommentForm({ onComment }) {
+  const { submit, saving, error } = useSubmit(async ({ message }, form) => {
+    if (await onComment(message)) form.reset();
+  });
+
+  return (
+    <form onSubmit={submit}>
+      <FormError error={error} />
+      <FormField
+        as="textarea"
+        label="Add a comment"
+        name="message"
+        rows={3}
+        required
+        maxLength={2000}
+        error={error?.fields?.message}
+      />
+      <button type="submit" className="button-outline" disabled={saving}>
+        Add comment
+      </button>
+    </form>
+  );
+}
+
+export function IncidentDetail() {
+  const { id } = useParams();
+  const path = `/incidents/${id}`;
+  const { data, error, reload, setData } = useFetch(path);
+  const [conflict, setConflict] = useState(null);
+
+  if (!data) return <LoadStatus error={error} onRetry={reload} />;
+  const { incident } = data;
+  const isClosed = incident.status === 'closed';
+
+  /** Saves a change. If someone else got there first, says so and loads their version. */
+  async function save(request) {
+    setConflict(null);
+    try {
+      setData(await request);
+      return true;
+    } catch (err) {
+      if (err.status !== 409) throw err;
+      setConflict(err.message);
+      reload();
+      return false;
+    }
+  }
+
+  return (
+    <article>
+      <title>{`${incident.title} | OpsLog`}</title>
+      <p>
+        <Link to="/incidents">All incidents</Link>
+      </p>
+      <div className="incident-heading">
+        <SeverityBadge severity={incident.severity} />
+        <h1>{incident.title}</h1>
+      </div>
+      <p>
+        {incident.service?.name}, reported by {incident.reportedBy?.name ?? 'someone'} on{' '}
+        {formatDateTime(incident.createdAt)}
+      </p>
+      <StatusRoute status={incident.status} />
+      {conflict && (
+        <p role="alert" className="notice">
+          {conflict}
+        </p>
+      )}
+
+      <div className="incident-body">
+        <div>
+          <section>
+            <h2>What is happening</h2>
+            <p className="prose">{incident.description}</p>
+          </section>
+          {incident.rootCause && (
+            <section>
+              <h2>Root cause</h2>
+              <p className="prose">{incident.rootCause}</p>
+              {incident.resolvedAt && (
+                <p>
+                  Fixed in{' '}
+                  {formatDuration(
+                    Math.round(
+                      (new Date(incident.resolvedAt) - new Date(incident.createdAt)) / MS_PER_MINUTE,
+                    ),
+                  )}
+                </p>
+              )}
+            </section>
+          )}
+          <section>
+            <h2>Timeline</h2>
+            <Timeline entries={incident.timeline} />
+            {!isClosed && (
+              <CommentForm onComment={(message) => save(api.post(`${path}/comments`, { message }))} />
+            )}
+          </section>
+        </div>
+
+        <aside aria-label="Manage incident">
+          {isClosed ? (
+            <p>
+              This incident is closed. It was assigned to {incident.assignee?.name ?? 'nobody'}.
+            </p>
+          ) : (
+            <>
+              <StatusActions
+                key={incident.status}
+                status={incident.status}
+                onChange={(body) => save(api.patch(`${path}/status`, body))}
+              />
+              <AssigneeForm
+                key={incident.assignee?.id}
+                assignee={incident.assignee}
+                onAssign={(assigneeId) => save(api.patch(`${path}/assignee`, { assigneeId }))}
+              />
+            </>
+          )}
+        </aside>
+      </div>
+    </article>
+  );
+}

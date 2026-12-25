@@ -18,6 +18,7 @@ export function AuthLayout({ title, children }) {
 
   return (
     <div className="auth">
+      <title>{`${title} | OpsLog`}</title>
       <aside className="auth-sign">
         <p className="wordmark">OpsLog</p>
         <p className="auth-pitch">Every outage, from first report to root cause.</p>

@@ -13,6 +13,8 @@ export function Layout() {
           <NavLink to="/" end>
             Dashboard
           </NavLink>
+          <NavLink to="/incidents">Incidents</NavLink>
+          {user.role === 'admin' && <NavLink to="/services">Services</NavLink>}
         </nav>
         <div className="account">
           <span className="account-name">{user.name}</span>
