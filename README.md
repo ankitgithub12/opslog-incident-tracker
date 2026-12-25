@@ -1,0 +1,191 @@
+# OpsLog
+
+An incident tracker for small engineering teams. Record an outage, take it through to a fix, and see what fails most and how long fixes take.
+
+**The problem:** small teams often handle outages in chat. A week later, nobody can say what broke, who fixed it, why it happened or how long it took. OpsLog keeps that record and won't let an incident be resolved until someone writes down the root cause.
+
+![Dashboard with unresolved incidents by severity, average time to fix, and the services with the most incidents](docs/screenshots/dashboard.png)
+
+## Features
+
+- **Accounts and roles.** Anyone can register as an engineer. Admins also manage services.
+- **Incidents.** Report one against a service with a severity from SEV1 to SEV4, assign it and comment on it.
+- **Enforced workflow.** `Open → Investigating → Resolved → Closed`, one step at a time. Resolving requires a root cause, and closed incidents can't be changed.
+- **Automatic timeline.** Every status change, assignment and comment is recorded with who did it and when.
+- **Search and filters.** Filter by status, severity, service or "assigned to me". Filters stay in the URL, so refresh, Back and shared links keep them.
+- **Dashboard.** Unresolved incidents by severity, average time to fix, and the services with the most incidents.
+- **Safe simultaneous edits.** If two people update an incident's status at the same time, the second is told and shown the latest version.
+
+## Technologies
+
+| Part | Used |
+|---|---|
+| Database | MongoDB 8 with Mongoose |
+| API | Node.js 24, Express 5, Zod for validation, JWT and bcrypt for login |
+| Frontend | React 19, React Router, Vite, plain CSS |
+| Tests | Vitest, Supertest, mongodb-memory-server, Testing Library |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  React["React app<br/>(client)"] -->|"JSON over /api"| Routes
+  subgraph API["Express API (server)"]
+    Routes["Routes<br/>login, role and input checks"] --> Controllers["Controllers<br/>HTTP in and out"]
+    Controllers --> Services["Services<br/>business rules"]
+    Services --> Models["Mongoose models"]
+  end
+  Models --> MongoDB[(MongoDB)]
+```
+
+```text
+client/src/
+  api/          The only code that calls the API
+  context/      Who is logged in
+  hooks/        Loading data and submitting forms
+  components/   Shared interface pieces
+  pages/        One file per screen
+server/src/
+  routes/       URLs, and the checks each one needs
+  controllers/  Turn requests into service calls and results into responses
+  services/     Business rules
+  models/       Database schemas and indexes
+  validation/   Rules for incoming data
+  middleware/   Login, roles, validation and error handling
+server/tests/   API tests against a real MongoDB
+```
+
+### Main design decisions
+
+- **The timeline is stored inside each incident.** A change and its history entry are saved in one write, so they can't disagree.
+- **Updates only apply if nothing changed in between.** The update query includes the status the user saw. If it no longer matches, nothing is saved and the API returns 409.
+- **Services are deactivated, not deleted**, so old incidents always point to a real service.
+- **Roles are read from the database on every request**, not from the login token, so removing someone's admin rights takes effect immediately.
+
+### API
+
+Every route except register and login needs an `Authorization: Bearer <token>` header.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /api/auth/register`, `POST /api/auth/login` | Create an account, log in |
+| `GET /api/auth/me` | The current user |
+| `GET /api/users` | People an incident can be assigned to |
+| `GET /api/services` | List services |
+| `POST /api/services`, `PATCH /api/services/:id` | Add or change a service (admin) |
+| `GET /api/incidents` | List, with `status`, `severity`, `service`, `assignee`, `q`, `page` and `limit` |
+| `POST /api/incidents`, `GET /api/incidents/:id` | Report or view an incident |
+| `PATCH /api/incidents/:id/status` | Move to the next step |
+| `PATCH /api/incidents/:id/assignee` | Assign or unassign |
+| `POST /api/incidents/:id/comments` | Add a comment |
+| `GET /api/dashboard` | Dashboard numbers |
+
+Errors always look like `{ "error": { "code", "message", "fields" } }`, where `fields` is included only when specific fields are at fault.
+
+## Setup
+
+You need [Node.js 24 or newer](https://nodejs.org) and [Docker Desktop](https://www.docker.com/products/docker-desktop/). To use your own MongoDB, skip the Docker step and change `MONGODB_URI` in `server/.env`.
+
+1. Get the code and install the packages. The first install also downloads a copy of MongoDB for the tests, which can take several minutes.
+
+   ```bash
+   git clone https://github.com/ankitgithub12/opslog-incident-tracker.git
+   cd opslog-incident-tracker
+   npm --prefix server install
+   npm --prefix client install
+   ```
+
+2. Create the settings file. On macOS or Linux, use `cp` in place of `copy`.
+
+   ```bash
+   copy server\.env.example server\.env
+   ```
+
+3. Generate a secret, and paste it after `JWT_SECRET=` in `server/.env`.
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+4. Start MongoDB and add the demo data. **Seeding replaces everything in the database.**
+
+   ```bash
+   docker compose up -d
+   npm --prefix server run seed
+   ```
+
+## Run it
+
+Use two terminals:
+
+```bash
+npm --prefix server run dev
+```
+
+```bash
+npm --prefix client run dev
+```
+
+Open <http://localhost:5173> and log in with a demo account. The password for all three is `opslog-demo`.
+
+| Email | Role |
+|---|---|
+| `admin@opslog.test` | Admin |
+| `vikram@opslog.test` | Engineer |
+| `meera@opslog.test` | Engineer |
+
+## Screenshots
+
+| Incident list | One incident |
+|---|---|
+| ![Incident list with filters](docs/screenshots/incidents.png) | ![An incident with its progress, timeline and actions](docs/screenshots/incident-detail.png) |
+
+| Login | Services (admin) |
+|---|---|
+| ![Login page](docs/screenshots/login.png) | ![Service management](docs/screenshots/services.png) |
+
+| Phone: list | Phone: one incident |
+|---|---|
+| <img src="docs/screenshots/phone-list.png" alt="Incident list on a phone" width="260"> | <img src="docs/screenshots/phone-detail.png" alt="An incident on a phone" width="260"> |
+
+## Testing
+
+```bash
+npm --prefix server test
+npm --prefix client test
+```
+
+There are 73 API tests, which run against a real temporary MongoDB, and 33 React tests. The API tests need about 500 MB of free disk space.
+
+The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
+
+Problems found and fixed while testing:
+
+- Login and "current user" returned different fields for the same person.
+- An update with nothing to change was rejected with a blank field name.
+- The "Log out" button ran off the edge of phone screens.
+- Each test file started its own MongoDB, which could fill the disk. They now share one.
+
+## Known limitations
+
+- The login token is kept in `localStorage`, so a cross-site scripting bug could expose it.
+- There is no limit on login attempts, no password reset and no email verification.
+- Resolved incidents can't be reopened.
+- Pages don't update by themselves. Refresh to see other people's changes.
+- Search covers incident titles only.
+- A timeline grows inside its incident, which would need changing for incidents with thousands of comments.
+
+## AI development experience
+
+### Claude
+
+Claude (Claude Code) was used to plan the project and write most of the first version, including the code, tests and this README. Commits made with it list it as co-author.
+
+### Code0
+
+<!-- TODO before submitting: replace this paragraph and the table with your real Code0 work, from docs/code0-log.md. -->
+
+_To be completed from [docs/code0-log.md](docs/code0-log.md)._
+
+| Task | How Code0 helped | What I checked myself | Outcome |
+|---|---|---|---|

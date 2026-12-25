@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps marked **[Code0]** must be done by the developer in the Code0 extension. Stop and hand over when you reach one.
 
+> **What changed during the build:** Code0 could not log in, so the steps marked **[Code0]** were built with Claude instead. Real Code0 activities are listed in [code0-log.md](code0-log.md).
+
 **Goal:** Build a MERN incident tracker that lets a small engineering team record outages, move them through an enforced workflow, and see what fails most and how long fixes take.
 
 **Architecture:** An Express REST API (routes → controllers → services → models) backed by MongoDB, and a separate React single-page app. Business rules live only in the service layer. Each incident embeds its own timeline, so a status change and its history entry are saved in one atomic write.

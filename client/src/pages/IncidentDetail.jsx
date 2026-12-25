@@ -126,7 +126,7 @@ export function IncidentDetail() {
               <p className="prose">{incident.rootCause}</p>
               {incident.resolvedAt && (
                 <p>
-                  Fixed in{' '}
+                  Time to fix:{' '}
                   {formatDuration(
                     Math.round(
                       (new Date(incident.resolvedAt) - new Date(incident.createdAt)) / MS_PER_MINUTE,

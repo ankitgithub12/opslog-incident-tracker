@@ -17,7 +17,9 @@
   background: var(--surface);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
