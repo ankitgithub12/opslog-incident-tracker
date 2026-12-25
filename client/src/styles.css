@@ -725,6 +725,11 @@ legend {
     display: none;
   }
 
+  /* Longer labels get more room. */
+  .route-across {
+    grid-template-columns: 1fr 1.5fr 1.3fr 0.9fr;
+  }
+
   .route-across strong {
     font-size: 1rem;
   }
