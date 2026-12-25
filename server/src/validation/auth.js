@@ -22,6 +22,8 @@ export const registerSchema = z.object({
     .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'This password is too long'),
 });
 
+export const googleSchema = z.object({ code: z.string('Sign in with Google first').min(1).max(2048) });
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, 'Enter your password'),

@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useFetch } from '../hooks/useFetch.js';
+import { askGoogle, loadGoogle } from '../utils/google.js';
 import { Icon } from './Icon.jsx';
 
 function GoogleLogo() {
@@ -12,25 +15,54 @@ function GoogleLogo() {
   );
 }
 
-/** Other ways to sign in. Neither is connected yet, so each button says so. */
+const notConnected = (name) => `${name} sign-in isn't connected yet. Please use your email and password.`;
+
+/** Other ways to sign in. Google works once the server has its settings. Okta isn't connected. */
 export function SsoButtons() {
-  const [chosen, setChosen] = useState(null);
+  const { loginWithGoogle } = useAuth();
+  const { data, error } = useFetch('/auth/google');
+  const [message, setMessage] = useState(null);
+  const [waiting, setWaiting] = useState(false);
+  const clientId = data?.clientId;
+
+  // Loaded early, because browsers block a window that opens too long after the click.
+  useEffect(() => {
+    if (clientId) loadGoogle().catch(() => {});
+  }, [clientId]);
+
+  async function signInWithGoogle() {
+    if (!clientId) {
+      const loadingMessage = 'Google sign-in is still loading. Please try again.';
+      setMessage(data ? notConnected('Google') : (error?.message ?? loadingMessage));
+      return;
+    }
+    setMessage(null);
+    setWaiting(true);
+    try {
+      const code = await askGoogle(clientId);
+      if (code) await loginWithGoogle(code);
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setWaiting(false);
+    }
+  }
 
   return (
     <>
       <div className="divider">or</div>
       <div className="sso">
-        <button type="button" className="button-outline" onClick={() => setChosen('Google')}>
+        <button type="button" className="button-outline" disabled={waiting} onClick={signInWithGoogle}>
           <GoogleLogo />
           Google
         </button>
-        <button type="button" className="button-outline" onClick={() => setChosen('Okta')}>
+        <button type="button" className="button-outline" onClick={() => setMessage(notConnected('Okta'))}>
           <Icon name="passkey" size={18} />
           Okta SSO
         </button>
       </div>
       <p role="status" className="auth-message">
-        {chosen && `${chosen} sign-in isn't connected yet. Please use your email and password.`}
+        {message}
       </p>
     </>
   );

@@ -7,6 +7,7 @@ export const schemaOptions = {
     transform: (doc, json) => {
       delete json._id;
       delete json.passwordHash;
+      delete json.googleId;
       return json;
     },
   },

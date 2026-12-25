@@ -68,6 +68,7 @@ export function AuthProvider({ children }) {
     notice,
     login: (details) => startSession('/auth/login', details),
     register: (details) => startSession('/auth/register', details),
+    loginWithGoogle: (code) => startSession('/auth/google', { code }),
     logout: () => {
       clearToken();
       setNotice(null);

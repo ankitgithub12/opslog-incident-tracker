@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { getGoogleProfile } from './googleService.js';
 
 const HASH_COST = 10;
 // Compared against when the email is unknown, so both failures take a similar time.
@@ -24,8 +25,27 @@ export async function login({ email, password }) {
   const user = await User.findOne({ email }).select('+passwordHash');
   const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? PLACEHOLDER_HASH);
 
-  if (!user || !passwordMatches) {
+  // Without a saved hash the check above used the placeholder, so its result must not count.
+  if (!user?.passwordHash || !passwordMatches) {
     throw new AppError(401, 'UNAUTHENTICATED', 'Incorrect email or password');
+  }
+  return { token: createToken(user.id), user };
+}
+
+/** Logs in with Google, creating the account the first time. */
+export async function loginWithGoogle(code) {
+  const profile = await getGoogleProfile(code);
+  let user = await User.findOne({ googleId: profile.googleId });
+  if (!user) {
+    try {
+      user = await User.create(profile);
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+      // Either this sign-in was sent twice at once, or the email belongs to a password account.
+      // Emails aren't checked at registration, so joining the two could share one account with a stranger.
+      user = await User.findOne({ googleId: profile.googleId });
+      if (!user) throw new AppError(409, 'DUPLICATE', 'This email already has an account. Log in with your password.');
+    }
   }
   return { token: createToken(user.id), user };
 }

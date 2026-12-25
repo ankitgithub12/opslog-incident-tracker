@@ -16,6 +16,11 @@ describe('loadEnv', () => {
     });
   });
 
+  it('needs both Google settings or neither', () => {
+    expect(() => loadEnv({ ...required, GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '' })).not.toThrow();
+    expect(() => loadEnv({ ...required, GOOGLE_CLIENT_ID: 'only-the-id' })).toThrow(/GOOGLE_CLIENT_SECRET/);
+  });
+
   it('names every setting that is missing or too weak', () => {
     expect(() => loadEnv({ JWT_SECRET: 'short' })).toThrow(/MONGODB_URI[\s\S]*JWT_SECRET/);
   });

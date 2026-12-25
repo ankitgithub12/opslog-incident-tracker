@@ -67,11 +67,12 @@ server/tests/   API tests against a real MongoDB
 
 ### API
 
-Every route except register and login needs an `Authorization: Bearer <token>` header.
+Every route except register, login and Google sign-in needs an `Authorization: Bearer <token>` header.
 
 | Method and path | Purpose |
 |---|---|
 | `POST /api/auth/register`, `POST /api/auth/login` | Create an account, log in |
+| `GET /api/auth/google`, `POST /api/auth/google` | The Google client ID, and logging in with the code from Google's window |
 | `GET /api/auth/me` | The current user |
 | `GET /api/users` | People an incident can be assigned to |
 | `GET /api/services` | List services |
@@ -165,7 +166,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 98 API tests, which run against a real temporary MongoDB, and 69 React tests. The API tests need about 500 MB of free disk space.
+There are 111 API tests, which run against a real temporary MongoDB, and 73 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -181,11 +182,27 @@ Problems found and fixed while testing:
 - An ID in capital letters added a false entry to the timeline, and a null character in a search caused a server error.
 - Each test file started its own MongoDB, which could fill the disk. They now share one.
 
+## Google sign-in
+
+This is optional. Everything else works without it.
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project and set up its OAuth consent screen. While the app is in testing, add your own Google address as a test user.
+2. Create an OAuth client ID of type **Web application**. Under **Authorized JavaScript origins**, add `http://localhost:5173`. You don't need a redirect URI.
+3. Put both values in `server/.env`, which is never committed, and restart the server.
+
+   ```
+   GOOGLE_CLIENT_ID=your-id.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=your-secret
+   ```
+
+The browser gets a one-time code from Google's window and passes it to the API. The API swaps it for the person's details using the secret, and checks that they are meant for this app and that Google has verified the email.
+
 ## Known limitations
 
 - The login token is kept in `localStorage`, so a cross-site scripting bug could expose it.
 - Parts of the login and registration pages are sample design text, not facts about this project: the SOC 2, uptime, system status, SSO and TLS lines, and the preview cards, including Slack alerts and automatic assignment.
-- Google and Okta sign-in aren't connected. Their buttons say so.
+- Google sign-in needs your own Google settings (see [Google sign-in](#google-sign-in)). Okta sign-in isn't connected. Without them, the buttons say so.
+- Someone who registered with a password can't switch to Google for the same email. Registration doesn't check emails, so joining the two could give a stranger access.
 - The forgot password page is designed, but the API can't send reset emails yet, so the page says it isn't available.
 - There is no email verification.
 - The workspace name is saved as a label on the account. Everyone shares the same incidents.

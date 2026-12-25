@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getToken, setToken } from './api/client.js';
 import { App } from './App.jsx';
 import { mockApi } from './test/mockApi.js';
@@ -23,6 +23,8 @@ async function fillLogin(user) {
   await user.type(screen.getByLabelText('Password'), 'correct-horse');
   await user.click(screen.getByRole('button', { name: 'Log in' }));
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('App', () => {
   it('shows login when a logged-out visitor opens a protected page', async () => {
@@ -81,18 +83,71 @@ describe('App', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a name for your team workspace.');
     expect(screen.getByLabelText('Workspace name')).toHaveFocus();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/auth/register');
   });
 
   it.each([
     ['Google', "Google sign-in isn't connected yet. Please use your email and password."],
     ['Okta SSO', "Okta sign-in isn't connected yet. Please use your email and password."],
   ])('explains that "%s" is not available', async (name, message) => {
+    mockApi({ 'GET /api/auth/google': [200, { clientId: null }] });
     const user = renderApp('/login');
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
 
     await user.click(await screen.findByRole('button', { name }));
 
-    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  describe('with Google connected', () => {
+    // Stands in for Google's script and sign-in window.
+    function mockGoogle(answer) {
+      vi.spyOn(document.head, 'append').mockImplementation((script) => script.onload());
+      const initCodeClient = vi.fn((options) => ({ requestCode: () => answer(options) }));
+      vi.stubGlobal('google', { accounts: { oauth2: { initCodeClient } } });
+      return initCodeClient;
+    }
+    const connected = { 'GET /api/auth/google': [200, { clientId: 'client-1' }] };
+
+    async function clickGoogle(replies) {
+      mockApi({ ...connected, ...replies });
+      const user = renderApp('/login');
+      const button = await screen.findByRole('button', { name: 'Google' });
+      await waitFor(() => expect(fetch).toHaveBeenCalled());
+      await user.click(button);
+    }
+
+    it('logs in with the code Google returns', async () => {
+      const initCodeClient = mockGoogle(({ callback, state }) => callback({ code: 'one-time-code', state }));
+      await clickGoogle({ 'POST /api/auth/google': [200, { token: 'abc', user: asha }] });
+
+      expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+      expect(initCodeClient.mock.calls[0][0]).toMatchObject({ client_id: 'client-1' });
+      expect(getToken()).toBe('abc');
+    });
+
+    it('shows why the server refused', async () => {
+      mockGoogle(({ callback, state }) => callback({ code: 'one-time-code', state }));
+      const message = 'This email already has an account. Log in with your password.';
+      await clickGoogle({ 'POST /api/auth/google': [409, { error: { code: 'DUPLICATE', message } }] });
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    });
+
+    it('ignores a reply to a different request', async () => {
+      mockGoogle(({ callback }) => callback({ code: 'one-time-code', state: 'someone-else' }));
+      await clickGoogle();
+
+      expect(await screen.findByText('Google sign-in failed. Please try again.')).toBeInTheDocument();
+    });
+
+    it('lets people close the Google window and try again', async () => {
+      mockGoogle(({ error_callback: onError }) => onError({ type: 'popup_closed' }));
+      await clickGoogle();
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Google' })).toBeEnabled());
+      expect(screen.queryByText(/failed/)).not.toBeInTheDocument();
+    });
   });
 
   it('asks for a password reset link and says to check the email', async () => {
@@ -105,7 +160,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
     expect(screen.getByText('asha@example.com')).toBeInTheDocument();
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email: 'asha@example.com' });
+    expect(JSON.parse(fetchMock.mock.calls.find(([url]) => url.endsWith('forgot-password'))[1].body)).toEqual({ email: 'asha@example.com' });
 
     await user.click(screen.getByRole('button', { name: 'Use a different email' }));
     expect(screen.getByLabelText('Email')).toHaveValue('');
