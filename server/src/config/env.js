@@ -10,10 +10,22 @@ const envSchema = z
     // Google sign-in is off while these are empty.
     GOOGLE_CLIENT_ID: z.string().trim().optional(),
     GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
+    // Password reset emails are off while these are empty.
+    BREVO_API_KEY: z.string().trim().optional(),
+    BREVO_RESET_TEMPLATE_ID: z
+      .string()
+      .trim()
+      .regex(/^\d*$/, 'Use the template number, such as 2')
+      .transform(Number)
+      .optional(),
   })
   .refine((env) => !env.GOOGLE_CLIENT_ID === !env.GOOGLE_CLIENT_SECRET, {
     path: ['GOOGLE_CLIENT_ID'],
     message: 'Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',
+  })
+  .refine((env) => !env.BREVO_API_KEY === !env.BREVO_RESET_TEMPLATE_ID, {
+    path: ['BREVO_API_KEY'],
+    message: 'Set both BREVO_API_KEY and BREVO_RESET_TEMPLATE_ID, or neither',
   });
 
 export function loadEnv(source = process.env) {

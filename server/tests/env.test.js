@@ -21,6 +21,14 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...required, GOOGLE_CLIENT_ID: 'only-the-id' })).toThrow(/GOOGLE_CLIENT_SECRET/);
   });
 
+  it('needs both Brevo settings or neither, and a template number', () => {
+    const brevo = { BREVO_API_KEY: 'key', BREVO_RESET_TEMPLATE_ID: '2' };
+    expect(loadEnv({ ...required, ...brevo }).BREVO_RESET_TEMPLATE_ID).toBe(2);
+    expect(() => loadEnv({ ...required, BREVO_API_KEY: '', BREVO_RESET_TEMPLATE_ID: '' })).not.toThrow();
+    expect(() => loadEnv({ ...required, BREVO_API_KEY: 'key' })).toThrow(/BREVO_RESET_TEMPLATE_ID/);
+    expect(() => loadEnv({ ...required, ...brevo, BREVO_RESET_TEMPLATE_ID: '#2' })).toThrow(/template number/);
+  });
+
   it('names every setting that is missing or too weak', () => {
     expect(() => loadEnv({ JWT_SECRET: 'short' })).toThrow(/MONGODB_URI[\s\S]*JWT_SECRET/);
   });

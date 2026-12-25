@@ -12,6 +12,7 @@ import { NotFound } from './pages/NotFound.jsx';
 import { Notifications } from './pages/Notifications.jsx';
 import { OnCall } from './pages/OnCall.jsx';
 import { Register } from './pages/Register.jsx';
+import { ResetPassword } from './pages/ResetPassword.jsx';
 import { Services } from './pages/Services.jsx';
 import { Team } from './pages/Team.jsx';
 
@@ -22,6 +23,7 @@ export function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />

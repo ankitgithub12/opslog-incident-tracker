@@ -12,19 +12,14 @@ import { checkForm, isEmail } from '../utils/checkForm.js';
 /** Moves focus to the result, so keyboard and screen reader users don't lose their place. */
 const focus = (element) => element?.focus();
 
-/** Asks the API to email a reset link. Until the API has that route, the form says it isn't available. */
+/** Asks the API to email a reset link. The API says so if it has no email settings. */
 export function ForgotPassword() {
   const { state } = useLocation();
   const [sentTo, setSentTo] = useState(null);
   const { submit, saving, error } = useSubmit(async (values, form) => {
     checkForm(form, values, [['email', isEmail, 'Enter a valid work email address.']]);
     const email = values.email.trim();
-    try {
-      await api.post('/auth/forgot-password', { email });
-    } catch (err) {
-      if (err.status === 404) throw new Error("Password reset isn't available yet.");
-      throw err;
-    }
+    await api.post('/auth/forgot-password', { email });
     setSentTo(email);
   });
 

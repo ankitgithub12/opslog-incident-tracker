@@ -6,16 +6,17 @@ import { Logo } from './Logo.jsx';
 const HELP_URL = 'https://github.com/ankitgithub12/opslog-incident-tracker#run-it';
 
 /**
- * The shared frame for login, registration and password reset. Logged-in users are sent on to the app.
+ * The shared frame for login, registration and password reset. Logged-in users are sent on to the app,
+ * unless `allowLoggedIn` is set.
  * `pitch`, `detail` and `preview` fill the green panel. The certification, uptime, status and
  * security lines are sample text from the design, not facts about this project.
  */
-export function AuthLayout({ title, description, pitch, detail, preview, wide = false, children }) {
+export function AuthLayout({ title, description, pitch, detail, preview, wide = false, allowLoggedIn = false, children }) {
   const { user, loading, notice } = useAuth();
   const { state } = useLocation();
 
   if (loading) return <p className="page-status">Loading…</p>;
-  if (user) return <Navigate to={state?.from ?? '/'} replace />;
+  if (user && !allowLoggedIn) return <Navigate to={state?.from ?? '/'} replace />;
 
   return (
     <div className="auth">

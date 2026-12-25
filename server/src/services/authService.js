@@ -14,8 +14,10 @@ export function createToken(userId) {
   return jwt.sign({}, env.JWT_SECRET, { subject: userId, expiresIn: env.JWT_EXPIRES_IN });
 }
 
+export const hashPassword = (password) => bcrypt.hash(password, HASH_COST);
+
 export async function register({ password, ...details }) {
-  const passwordHash = await bcrypt.hash(password, HASH_COST);
+  const passwordHash = await hashPassword(password);
   // A repeated email is caught by the unique index, which also covers simultaneous requests.
   const user = await User.create({ ...details, passwordHash });
   return { token: createToken(user.id), user };
@@ -50,7 +52,10 @@ export async function loginWithGoogle(code) {
   return { token: createToken(user.id), user };
 }
 
-/** Returns the token's user, or null if the token is invalid, expired or belongs to a deleted user. */
+/**
+ * Returns the token's user, or null if the token is invalid, expired, belongs to a deleted user
+ * or was made before their password changed.
+ */
 export async function findUserByToken(token) {
   let payload;
   try {
@@ -58,7 +63,12 @@ export async function findUserByToken(token) {
   } catch {
     return null;
   }
-  return User.findById(payload.sub);
+  // Tokens record whole seconds, so one made in the same second as the change still counts.
+  const endOfSecond = new Date((payload.iat + 1) * 1000);
+  return User.findOne({
+    _id: payload.sub,
+    $or: [{ passwordChangedAt: null }, { passwordChangedAt: { $lt: endOfSecond } }],
+  });
 }
 
 /** Only what the assignee picker needs, so email addresses stay private. */

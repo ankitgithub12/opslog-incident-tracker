@@ -178,7 +178,10 @@ describe('App', () => {
   });
 
   it('never says an email was sent when the API cannot send one', async () => {
-    mockApi({ 'POST /api/auth/forgot-password': [404, { error: { code: 'NOT_FOUND', message: 'Route not found' } }] });
+    mockApi({ 'POST /api/auth/forgot-password': [
+        503,
+        { error: { code: 'EMAIL_NOT_CONNECTED', message: "Password reset isn't available yet." } },
+      ] });
     const user = renderApp('/forgot-password');
 
     await user.type(await screen.findByLabelText('Email'), 'asha@example.com');
@@ -186,6 +189,50 @@ describe('App', () => {
 
     expect(await screen.findByText("Password reset isn't available yet.")).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Check your email' })).not.toBeInTheDocument();
+  });
+
+  describe('choosing a new password', () => {
+    const PATH = 'POST /api/auth/reset-password';
+
+    async function choose(password, repeat = password) {
+      const user = renderApp('/reset-password?token=abc123');
+      await user.type(await screen.findByLabelText('New password'), password);
+      await user.type(screen.getByLabelText('Repeat new password'), repeat);
+      await user.click(screen.getByRole('button', { name: 'Save new password' }));
+    }
+
+    it('saves it and ends the session in this browser', async () => {
+      setToken('old-session');
+      const fetchMock = mockApi({ [PATH]: [200, {}], 'GET /api/auth/me': [200, { user: asha }] });
+      await choose('battery-staple-9');
+
+      expect(await screen.findByRole('heading', { name: 'Password changed' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+      const call = fetchMock.mock.calls.find(([url]) => url.endsWith('reset-password'));
+      expect(JSON.parse(call[1].body)).toEqual({ token: 'abc123', password: 'battery-staple-9' });
+      expect(getToken()).toBeNull();
+    });
+
+    it('checks that both passwords match', async () => {
+      const fetchMock = mockApi({});
+      await choose('battery-staple-9', 'battery-staple-8');
+
+      expect(screen.getByRole('alert')).toHaveTextContent("The passwords don't match.");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('offers a new link when this one has expired', async () => {
+      mockApi({ [PATH]: [400, { error: { code: 'INVALID_LINK', message: 'Expired' } }] });
+      await choose('battery-staple-9');
+
+      expect(await screen.findByRole('link', { name: 'Get a new link' })).toHaveAttribute('href', '/forgot-password');
+    });
+
+    it('explains an address without a link in it', async () => {
+      renderApp('/reset-password');
+
+      expect(await screen.findByRole('heading', { name: "This link doesn't work" })).toBeInTheDocument();
+    });
   });
 
   it('restores a saved session', async () => {

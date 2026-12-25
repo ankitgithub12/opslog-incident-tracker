@@ -67,12 +67,13 @@ server/tests/   API tests against a real MongoDB
 
 ### API
 
-Every route except register, login and Google sign-in needs an `Authorization: Bearer <token>` header.
+Every route except register, login, Google sign-in and password reset needs an `Authorization: Bearer <token>` header.
 
 | Method and path | Purpose |
 |---|---|
 | `POST /api/auth/register`, `POST /api/auth/login` | Create an account, log in |
 | `GET /api/auth/google`, `POST /api/auth/google` | The Google client ID, and logging in with the code from Google's window |
+| `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` | Email a reset link, and save the new password |
 | `GET /api/auth/me` | The current user |
 | `GET /api/users` | People an incident can be assigned to |
 | `GET /api/services` | List services |
@@ -166,7 +167,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 111 API tests, which run against a real temporary MongoDB, and 73 React tests. The API tests need about 500 MB of free disk space.
+There are 124 API tests, which run against a real temporary MongoDB, and 77 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -197,13 +198,28 @@ This is optional. Everything else works without it.
 
 The browser gets a one-time code from Google's window and passes it to the API. The API swaps it for the person's details using the secret, and checks that they are meant for this app and that Google has verified the email.
 
+## Password reset emails
+
+This is optional. Everything else works without it.
+
+1. In [Brevo](https://www.brevo.com/), verify a sender address. Create an email template that uses `{{ params.name }}` and `{{ params.resetLink }}`, choose the sender in it, and make it active.
+2. Put an API key and the template's number in `server/.env`, and restart the server.
+
+   ```
+   BREVO_API_KEY=your-key
+   BREVO_RESET_TEMPLATE_ID=2
+   ```
+
+Links work once and expire after 30 minutes, and only a hash of each one is saved. Changing the password logs out every existing session. The page gives the same reply whether or not an email has an account. Each account gets at most one email a minute.
+
 ## Known limitations
 
 - The login token is kept in `localStorage`, so a cross-site scripting bug could expose it.
 - Parts of the login and registration pages are sample design text, not facts about this project: the SOC 2, uptime, system status, SSO and TLS lines, and the preview cards, including Slack alerts and automatic assignment.
 - Google sign-in needs your own Google settings (see [Google sign-in](#google-sign-in)). Okta sign-in isn't connected. Without them, the buttons say so.
 - Someone who registered with a password can't switch to Google for the same email. Registration doesn't check emails, so joining the two could give a stranger access.
-- The forgot password page is designed, but the API can't send reset emails yet, so the page says it isn't available.
+- Password reset needs your own Brevo settings (see [Password reset emails](#password-reset-emails)). Without them, the page says it isn't available.
+- If a reset email can't be sent, the reason goes to the server's log. The page can't say so without showing which emails have accounts.
 - There is no email verification.
 - The workspace name is saved as a label on the account. Everyone shares the same incidents.
 - The on-call rota is worked out from the team list, so it shifts when someone joins, and nobody is notified.

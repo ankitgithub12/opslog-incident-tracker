@@ -16,6 +16,11 @@ const userSchema = new mongoose.Schema(
       },
     },
     googleId: { type: String, unique: true, sparse: true, select: false },
+    // Login tokens from before this moment no longer work.
+    passwordChangedAt: { type: Date, select: false },
+    resetTokenHash: { type: String, select: false, index: { sparse: true } },
+    resetExpiresAt: { type: Date, select: false },
+    resetRequestedAt: { type: Date, select: false },
     // The team name given at sign-up. It is only a label: everyone shares the same incidents.
     workspace: { type: String, trim: true },
     role: { type: String, enum: ROLES, default: 'engineer' },
