@@ -211,6 +211,11 @@ button:disabled {
   font: var(--type-label);
 }
 
+.field-label .link {
+  margin: -0.5rem;
+  padding: 0.5rem;
+}
+
 .link:hover {
   background: none;
   color: var(--sign-dark);
@@ -1823,6 +1828,10 @@ fieldset {
 
 /* Below this width the cards take a full row each. */
 @media (max-width: 79.99rem) {
+  .preview .route {
+    grid-template-columns: auto auto auto max-content;
+  }
+
   .dashboard .panel:nth-child(n) {
     grid-column: 1 / -1;
   }
@@ -1830,7 +1839,7 @@ fieldset {
 
 @media (max-width: 63.99rem) {
   .auth {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .auth-sign,
@@ -1850,10 +1859,6 @@ fieldset {
 }
 
 @media (max-width: 48rem) {
-  .periods {
-    display: none;
-  }
-
   .shell {
     display: block;
   }
@@ -1964,16 +1969,63 @@ fieldset {
     padding-left: 0.9rem;
   }
 
+  /* Longer labels get more room. */
+  .route {
+    grid-template-columns: auto auto auto max-content;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .periods {
+    display: none;
+  }
+
+  /* The status goes below the title, so titles keep their width. */
   .latest li {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    gap: 0.5rem 0.75rem;
   }
 
   .latest .status {
-    margin-left: 3.75rem;
+    grid-column: 2;
+    justify-self: start;
   }
 
-  /* Longer labels get more room. */
-  .route {
-    grid-template-columns: 1fr 1.5fr 1.3fr 0.9fr;
+  .people li {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .people li > div {
+    flex-basis: 9rem;
+  }
+
+  .people li > div + * {
+    margin-left: 3rem;
+  }
+}
+
+/* Small phones */
+@media (max-width: 23rem) {
+  .auth-sign,
+  .auth-main {
+    padding-inline: 1rem;
+  }
+
+  .incidents th,
+  .incidents td {
+    padding-inline: 0.3rem;
+  }
+
+  .auth-form,
+  .preview {
+    padding: 1rem;
+  }
+
+  .auth-bar,
+  .preview-title {
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 }
