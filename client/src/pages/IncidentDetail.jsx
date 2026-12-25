@@ -75,6 +75,7 @@ export function IncidentDetail() {
   const path = `/incidents/${id}`;
   const { data, error, reload, setData } = useFetch(path);
   const [conflict, setConflict] = useState(null);
+  const [unsavedComment, setUnsavedComment] = useState(null);
 
   if (!data) return <LoadStatus error={error} onRetry={reload} />;
   const { incident } = data;
@@ -92,6 +93,12 @@ export function IncidentDetail() {
       reload();
       return false;
     }
+  }
+
+  async function addComment(message) {
+    const saved = await save(api.post(`${path}/comments`, { message }));
+    setUnsavedComment(saved ? null : message);
+    return saved;
   }
 
   return (
@@ -143,8 +150,13 @@ export function IncidentDetail() {
           <section className="panel">
             <h2>Timeline</h2>
             <Timeline entries={incident.timeline} />
-            {!isClosed && (
-              <CommentForm onComment={(message) => save(api.post(`${path}/comments`, { message }))} />
+            {!isClosed && <CommentForm onComment={addComment} />}
+            {/* Closing hides the form, so show the text here instead of losing it. */}
+            {isClosed && unsavedComment && (
+              <div className="notice">
+                Your comment wasn&apos;t saved. Copy it if you still need it.
+                <p className="comment">{unsavedComment}</p>
+              </div>
             )}
           </section>
         </div>

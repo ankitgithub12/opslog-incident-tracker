@@ -155,7 +155,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 76 API tests, which run against a real temporary MongoDB, and 39 React tests. The API tests need about 500 MB of free disk space.
+There are 76 API tests, which run against a real temporary MongoDB, and 44 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -173,6 +173,7 @@ Problems found and fixed while testing:
 - There is no password reset or email verification.
 - The login limit is counted in memory for each IP address, so it resets when the server restarts, and people in one office share it.
 - Resolved incidents can't be reopened.
+- Someone with an out-of-date page can replace a newer assignee without a warning. The timeline records both changes.
 - Pages don't update by themselves. Refresh to see other people's changes.
 - Search covers incident titles only.
 - A timeline grows inside its incident, which would need changing for incidents with thousands of comments.
@@ -185,10 +186,10 @@ Claude (Claude Code) was used to plan the project and write most of the first ve
 
 ### Code0
 
-<!-- TODO before submitting: add at least two more real Code0 tasks to this table, from docs/code0-log.md. -->
-
 Prompts, screenshots and full notes are in [docs/code0-log.md](docs/code0-log.md).
 
 | Task | How Code0 helped | How it was checked | Outcome |
 |---|---|---|---|
 | Limit login attempts | Wrote the limiter, connected it to the login route and drafted three tests | Reviewed with Claude: broke the limiter on purpose, ran all tests and tried it on the running API | Limiter kept. One weakened test restored and one ineffective test rewritten |
+| Review simultaneous updates | Explained how clashing changes are handled and pointed to comments sent while an incident is being closed | Tested with Claude: ran 90 simultaneous changes against a real database | Explanation mostly right, with three mistakes. It led to a fix for comment text being lost |
+| Test the Services page | Wrote four tests and listed what they leave out | Reviewed with Claude: ran them, then broke the page in three ways | All four failed at first because of mistakes in the tests. Repaired, and they now catch each break |

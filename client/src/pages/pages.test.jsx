@@ -174,6 +174,23 @@ describe('Incident detail', () => {
     expect(await screen.findByRole('button', { name: 'Resolve incident' })).toBeInTheDocument();
   });
 
+  it('keeps the text of a comment when someone else closes the incident first', async () => {
+    const { user, replies } = openPage('/incidents/i1', {
+      'GET /api/incidents/i1': [200, { incident }],
+      'POST /api/incidents/i1/comments': [
+        409,
+        { error: { code: 'CONFLICT', message: "This incident is closed and can't be changed" } },
+      ],
+    });
+
+    await user.type(await screen.findByLabelText('Add a comment'), 'Rolled back');
+    replies['GET /api/incidents/i1'] = [200, { incident: { ...incident, status: 'closed' } }];
+    await user.click(screen.getByRole('button', { name: 'Add comment' }));
+
+    expect(await screen.findByText(/comment wasn't saved/)).toBeInTheDocument();
+    expect(screen.getByText('Rolled back')).toBeInTheDocument();
+  });
+
   it('adds a comment and clears the box', async () => {
     const commented = {
       ...incident,
