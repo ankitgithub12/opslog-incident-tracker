@@ -4,9 +4,11 @@ import { env } from './config/env.js';
 
 try {
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+  // Without the unique indexes, simultaneous requests could create duplicate accounts.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
   console.log('Connected to MongoDB');
 } catch (err) {
-  console.error(`Could not connect to MongoDB: ${err.message}`);
+  console.error(`Could not prepare MongoDB: ${err.message}`);
   process.exit(1);
 }
 

@@ -125,6 +125,13 @@ describe('incident workflow', () => {
       expect(res.body.incident.timeline).toHaveLength(1);
     });
 
+    it('treats an ID in capital letters as the same person', async () => {
+      const incident = await createIncidentFor(engineer.user, { assignee: engineer.user.id });
+      const res = await assign(incident, engineer.user.id.toUpperCase());
+
+      expect(res.body.incident.timeline).toHaveLength(1);
+    });
+
     it('rejects an unknown user and a missing assignee', async () => {
       const incident = await createIncidentFor(engineer.user);
 

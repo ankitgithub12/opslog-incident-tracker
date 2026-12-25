@@ -113,6 +113,20 @@ describe('Dashboard', () => {
 });
 
 describe('Incident list', () => {
+  it('offers a way out of a link with a filter the server rejects', async () => {
+    const { user } = openPage('/incidents?status=bogus', {
+      'GET /api/incidents?status=bogus': [
+        400,
+        { error: { code: 'VALIDATION_ERROR', message: 'Please check the highlighted fields' } },
+      ],
+      'GET /api/incidents': page([incident]),
+    });
+
+    await user.click(await screen.findByRole('link', { name: 'Clear filters' }));
+
+    expect(await screen.findByRole('link', { name: 'Checkout is failing' })).toBeInTheDocument();
+  });
+
   it('returns to page 1 when a filter changes', async () => {
     const { user, urls } = openPage('/incidents?page=2', {
       'GET /api/incidents?page=2': page([incident], { page: 2, totalPages: 2, total: 11 }),
@@ -187,8 +201,48 @@ describe('Incident detail', () => {
     replies['GET /api/incidents/i1'] = [200, { incident: { ...incident, status: 'closed' } }];
     await user.click(screen.getByRole('button', { name: 'Add comment' }));
 
-    expect(await screen.findByText(/comment wasn't saved/)).toBeInTheDocument();
+    expect(await screen.findByText(/What you typed wasn't saved/)).toBeInTheDocument();
     expect(screen.getByText('Rolled back')).toBeInTheDocument();
+  });
+
+  it('keeps a typed root cause when someone else resolves the incident first', async () => {
+    const investigating = { ...incident, status: 'investigating' };
+    const { user, replies } = openPage('/incidents/i1', {
+      'GET /api/incidents/i1': [200, { incident: investigating }],
+      'PATCH /api/incidents/i1/status': [
+        409,
+        { error: { code: 'CONFLICT', message: 'Someone else just updated this incident.' } },
+      ],
+    });
+
+    await user.type(await screen.findByLabelText('Root cause'), 'A certificate expired');
+    replies['GET /api/incidents/i1'] = [200, { incident: { ...investigating, status: 'resolved' } }];
+    await user.click(screen.getByRole('button', { name: 'Resolve incident' }));
+
+    expect(await screen.findByRole('button', { name: 'Close incident' })).toBeInTheDocument();
+    expect(screen.getByText('A certificate expired')).toBeInTheDocument();
+  });
+
+  it('ignores an older reply that arrives after a newer one', async () => {
+    const at = (time, changes) => [200, { incident: { ...incident, ...changes, updatedAt: time } }];
+    let sendOldReply;
+    const { user } = openPage('/incidents/i1', {
+      'GET /api/incidents/i1': at('2026-01-01T10:00:00Z'),
+      'POST /api/incidents/i1/comments': new Promise((resolve) => {
+        sendOldReply = () => resolve(at('2026-01-01T10:01:00Z'));
+      }),
+      'PATCH /api/incidents/i1/status': at('2026-01-01T10:02:00Z', { status: 'investigating' }),
+    });
+
+    const box = await screen.findByLabelText('Add a comment');
+    await user.type(box, 'Rolled back');
+    await user.click(screen.getByRole('button', { name: 'Add comment' }));
+    await user.click(screen.getByRole('button', { name: 'Start investigating' }));
+    await screen.findByRole('button', { name: 'Resolve incident' });
+    sendOldReply();
+
+    await waitFor(() => expect(box).toHaveValue(''));
+    expect(screen.getByRole('button', { name: 'Resolve incident' })).toBeInTheDocument();
   });
 
   it('adds a comment and clears the box', async () => {

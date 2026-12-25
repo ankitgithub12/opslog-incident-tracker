@@ -155,7 +155,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 76 API tests, which run against a real temporary MongoDB, and 44 React tests. The API tests need about 500 MB of free disk space.
+There are 78 API tests, which run against a real temporary MongoDB, and 49 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -165,6 +165,10 @@ Problems found and fixed while testing:
 - An update with nothing to change was rejected with a blank field name.
 - The "Log out" button ran off the edge of phone screens.
 - The SEV1 and SEV2 colors looked almost the same to color-blind people.
+- A typed comment or root cause was lost if someone else changed the incident first.
+- Logging in as someone else in a second tab left the first tab showing the wrong person.
+- The server started even when the unique indexes that prevent duplicate accounts could not be built.
+- An ID in capital letters added a false entry to the timeline, and a null character in a search caused a server error.
 - Each test file started its own MongoDB, which could fill the disk. They now share one.
 
 ## Known limitations
@@ -174,6 +178,9 @@ Problems found and fixed while testing:
 - The login limit is counted in memory for each IP address, so it resets when the server restarts, and people in one office share it.
 - Resolved incidents can't be reopened.
 - Someone with an out-of-date page can replace a newer assignee without a warning. The timeline records both changes.
+- If two admins edit the same service at once, the last save wins.
+- An incident reported at the same moment its service is deactivated is still accepted.
+- If the connection drops after an incident is saved, sending the form again creates a second one.
 - Pages don't update by themselves. Refresh to see other people's changes.
 - Search covers incident titles only.
 - A timeline grows inside its incident, which would need changing for incidents with thousands of comments.

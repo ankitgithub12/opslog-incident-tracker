@@ -12,6 +12,16 @@ export function onSessionExpired(listener) {
   sessionExpiredListener = listener;
 }
 
+/** Calls `listener` when another tab logs in or out. Returns a function that stops listening. */
+export function onOtherTabSession(listener) {
+  const handle = (event) => {
+    // The key is null when all storage is cleared.
+    if (event.key === TOKEN_KEY || event.key === null) listener();
+  };
+  window.addEventListener('storage', handle);
+  return () => window.removeEventListener('storage', handle);
+}
+
 /** Any failed request. `status` is 0 when no reply arrived. */
 export class ApiError extends Error {
   constructor(status, { code, message, fields } = {}) {

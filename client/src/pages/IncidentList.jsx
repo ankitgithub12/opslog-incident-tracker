@@ -153,15 +153,18 @@ export function IncidentList() {
         </label>
       </div>
 
-      {!data && <LoadStatus error={error} onRetry={reload} />}
-      {data && (
+      {(data || error) && (
         <div className="result-line">
-          <span>
-            {data.total} {data.total === 1 ? 'incident' : 'incidents'}
-          </span>
-          {isFiltered && <Link to="/incidents">Clear filters</Link>}
+          {data && (
+            <span>
+              {data.total} {data.total === 1 ? 'incident' : 'incidents'}
+            </span>
+          )}
+          {/* Also the way out of a link with a filter or page number that isn't valid. */}
+          {(isFiltered || params.has('page')) && <Link to="/incidents">Clear filters</Link>}
         </div>
       )}
+      {!data && <LoadStatus error={error} onRetry={reload} />}
       {data?.items.length === 0 && (
         <p className="panel empty">
           {isFiltered || data.total > 0 ? 'No incidents match these filters.' : 'No incidents reported yet.'}

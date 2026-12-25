@@ -24,6 +24,7 @@ export function useFetch(path) {
   return {
     ...result,
     reload: () => setAttempt((count) => count + 1),
-    setData: (data) => setResult({ data, error: null }),
+    /** Like a state setter's function form: receives the current data and returns the new data. */
+    setData: (update) => setResult(({ data }) => ({ data: update(data), error: null })),
   };
 }

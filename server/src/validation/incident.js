@@ -27,7 +27,13 @@ export const listIncidentsSchema = z.object({
   severity: severity.optional(),
   service: objectId.optional(),
   assignee: objectId.optional(),
-  q: z.string().trim().max(100, 'Use 100 characters or fewer').optional(),
+  q: z
+    .string()
+    .trim()
+    .max(100, 'Use 100 characters or fewer')
+    // MongoDB can't search for a null character.
+    .refine((text) => !text.includes('\0'), 'Remove the unsupported character')
+    .optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(10),
 });

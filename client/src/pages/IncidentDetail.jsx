@@ -70,35 +70,42 @@ function CommentForm({ onComment }) {
   );
 }
 
+/** Replies can arrive out of order, so keep whichever version is newer. */
+const newest = (current, incoming) =>
+  current?.incident.updatedAt > incoming.incident.updatedAt ? current : incoming;
+
 export function IncidentDetail() {
   const { id } = useParams();
+  // The key starts afresh for each incident, so one never shows under another's address.
+  return <IncidentView key={id} id={id} />;
+}
+
+function IncidentView({ id }) {
   const path = `/incidents/${id}`;
   const { data, error, reload, setData } = useFetch(path);
   const [conflict, setConflict] = useState(null);
-  const [unsavedComment, setUnsavedComment] = useState(null);
+  // Text from a refused form, which may disappear when the latest version loads.
+  const [unsavedText, setUnsavedText] = useState(null);
 
   if (!data) return <LoadStatus error={error} onRetry={reload} />;
   const { incident } = data;
   const isClosed = incident.status === 'closed';
 
-  /** Saves a change. If someone else got there first, says so and loads their version. */
-  async function save(request) {
+  /** Saves a change. If someone else got there first, says so, loads their version and keeps `text`. */
+  async function save(request, text = null) {
     setConflict(null);
+    setUnsavedText(null);
     try {
-      setData(await request);
+      const saved = await request;
+      setData((current) => newest(current, saved));
       return true;
     } catch (err) {
       if (err.status !== 409) throw err;
       setConflict(err.message);
+      setUnsavedText(text);
       reload();
       return false;
     }
-  }
-
-  async function addComment(message) {
-    const saved = await save(api.post(`${path}/comments`, { message }));
-    setUnsavedComment(saved ? null : message);
-    return saved;
   }
 
   return (
@@ -120,9 +127,16 @@ export function IncidentDetail() {
         <StatusRoute status={incident.status} />
       </header>
       {conflict && (
-        <p role="alert" className="notice">
+        <div role="alert" className="notice">
           {conflict}
-        </p>
+          {unsavedText && (
+            <>
+              {' '}
+              What you typed wasn&apos;t saved. Copy it if you still need it.
+              <p className="comment">{unsavedText}</p>
+            </>
+          )}
+        </div>
       )}
 
       <div className="incident-body">
@@ -150,13 +164,10 @@ export function IncidentDetail() {
           <section className="panel">
             <h2>Timeline</h2>
             <Timeline entries={incident.timeline} />
-            {!isClosed && <CommentForm onComment={addComment} />}
-            {/* Closing hides the form, so show the text here instead of losing it. */}
-            {isClosed && unsavedComment && (
-              <div className="notice">
-                Your comment wasn&apos;t saved. Copy it if you still need it.
-                <p className="comment">{unsavedComment}</p>
-              </div>
+            {!isClosed && (
+              <CommentForm
+                onComment={(message) => save(api.post(`${path}/comments`, { message }), message)}
+              />
             )}
           </section>
         </div>
@@ -171,7 +182,7 @@ export function IncidentDetail() {
               <StatusActions
                 key={incident.status}
                 status={incident.status}
-                onChange={(body) => save(api.patch(`${path}/status`, body))}
+                onChange={(body) => save(api.patch(`${path}/status`, body), body.rootCause)}
               />
               <AssigneeForm
                 key={incident.assignee?.id}

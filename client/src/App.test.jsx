@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -76,6 +76,33 @@ describe('App', () => {
     renderApp('/');
 
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+  });
+
+  it('logs out when another tab logs out', async () => {
+    setToken('abc');
+    mockApi({ 'GET /api/auth/me': [200, { user: asha }] });
+    renderApp('/');
+    await screen.findByRole('heading', { name: 'Dashboard' });
+
+    localStorage.clear();
+    fireEvent(window, new StorageEvent('storage', { key: 'opslog.token', newValue: null }));
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('switches user when another tab logs in as someone else', async () => {
+    setToken('abc');
+    const replies = { 'GET /api/auth/me': [200, { user: asha }] };
+    mockApi(replies);
+    renderApp('/');
+    await screen.findByText('Asha');
+
+    replies['GET /api/auth/me'] = [200, { user: { ...asha, id: '2', name: 'Vikram' } }];
+    setToken('def');
+    fireEvent(window, new StorageEvent('storage', { key: 'opslog.token', newValue: 'def' }));
+
+    expect(await screen.findByText('Vikram')).toBeInTheDocument();
+    expect(screen.queryByText('Asha')).not.toBeInTheDocument();
   });
 
   it('returns to login with a message when the session has expired', async () => {

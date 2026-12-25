@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, clearToken, getToken, onSessionExpired, setToken } from '../api/client.js';
+import { api, clearToken, getToken, onOtherTabSession, onSessionExpired, setToken } from '../api/client.js';
 
 const AuthContext = createContext(null);
 
@@ -9,6 +9,8 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(() => getToken() !== null);
   // Explains on the login page why the user was sent there.
   const [notice, setNotice] = useState(null);
+  // Goes up when another tab logs in or out, to check the session again.
+  const [sessionCheck, setSessionCheck] = useState(0);
 
   useEffect(() => {
     onSessionExpired(() => {
@@ -17,6 +19,18 @@ export function AuthProvider({ children }) {
     });
     return () => onSessionExpired(null);
   }, []);
+
+  // Tabs share one token, so without this a tab could show one person and act as another.
+  useEffect(
+    () =>
+      onOtherTabSession(() => {
+        setUser(null);
+        setNotice(null);
+        setLoading(getToken() !== null);
+        setSessionCheck((count) => count + 1);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!getToken()) return undefined;
@@ -37,7 +51,7 @@ export function AuthProvider({ children }) {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [sessionCheck]);
 
   async function startSession(path, details) {
     // Without this, a wrong password could be mistaken for an expired session.

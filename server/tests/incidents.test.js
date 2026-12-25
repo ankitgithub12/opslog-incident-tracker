@@ -138,7 +138,7 @@ describe('GET /api/incidents', () => {
     expect(titles(await get('/api/incidents?q=.*'))).toEqual(['Wildcard .* in logs']);
   });
 
-  it.each(['limit=1000', 'page=0', 'status=broken', 'service=not-an-id'])('rejects %s', async (query) => {
+  it.each(['limit=1000', 'page=0', 'status=broken', 'service=not-an-id', 'q=a%00b'])('rejects %s', async (query) => {
     expect((await get(`/api/incidents?${query}`)).status).toBe(400);
   });
 });
