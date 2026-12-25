@@ -1,8 +1,9 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
+import { resetLoginLimiter } from '../src/middleware/loginLimiter.js';
 import { User } from '../src/models/User.js';
 import { clearDb, createUser, startDb, stopDb } from './helpers.js';
 
@@ -15,6 +16,7 @@ const getMe = (token) => request(app).get('/api/auth/me').set('Authorization', `
 
 beforeAll(startDb);
 afterEach(clearDb);
+afterEach(resetLoginLimiter);
 afterAll(stopDb);
 
 describe('POST /api/auth/register', () => {
@@ -83,6 +85,46 @@ describe('POST /api/auth/login', () => {
     const res = await login({ email: { $ne: null }, password: asha.password });
 
     expect(res.status).toBe(400);
+  });
+});
+
+describe('login attempt limit', () => {
+  const wrong = { email: asha.email, password: 'wrong-password' };
+
+  const failLogins = async (times) => {
+    for (let i = 0; i < times; i++) {
+      expect((await login(wrong)).status).toBe(401);
+    }
+  };
+
+  beforeEach(() => register(asha));
+
+  it('blocks the sixth attempt after five wrong passwords', async () => {
+    await failLogins(5);
+    const res = await login(wrong);
+
+    expect(res.status).toBe(429);
+    expect(res.body.error).toEqual({
+      code: 'TOO_MANY_ATTEMPTS',
+      message: 'Too many failed logins. Try again in 15 minutes.',
+    });
+  });
+
+  it('blocks the correct password too', async () => {
+    await failLogins(5);
+
+    expect((await login(asha)).status).toBe(429);
+  });
+
+  it('does not count successful or invalid logins', async () => {
+    await failLogins(4);
+    for (let i = 0; i < 3; i++) {
+      expect((await login({ email: asha.email, password: asha.password })).status).toBe(200);
+      expect((await login({ email: asha.email })).status).toBe(400);
+    }
+
+    await failLogins(1);
+    expect((await login(wrong)).status).toBe(429);
   });
 });
 
