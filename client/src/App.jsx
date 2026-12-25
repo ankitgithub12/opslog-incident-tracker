@@ -9,6 +9,7 @@ import { IncidentList } from './pages/IncidentList.jsx';
 import { IncidentNew } from './pages/IncidentNew.jsx';
 import { Login } from './pages/Login.jsx';
 import { NotFound } from './pages/NotFound.jsx';
+import { Notifications } from './pages/Notifications.jsx';
 import { OnCall } from './pages/OnCall.jsx';
 import { Register } from './pages/Register.jsx';
 import { Services } from './pages/Services.jsx';
@@ -29,6 +30,7 @@ export function App() {
             <Route path="/incidents/:id" element={<IncidentDetail />} />
             <Route path="/services" element={<Services />} />
             <Route path="/on-call" element={<OnCall />} />
+            <Route path="/notifications" element={<Notifications />} />
             <Route path="/team" element={<Team />} />
             <Route path="*" element={<NotFound />} />
           </Route>

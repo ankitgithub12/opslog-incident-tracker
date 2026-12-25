@@ -123,6 +123,61 @@ describe('Sidebar', () => {
   });
 });
 
+describe('Notifications', () => {
+  const notification = {
+    id: 'n1',
+    type: 'status_changed',
+    status: 'investigating',
+    read: false,
+    actor: { id: 'u2', name: 'Ravi' },
+    incident: { id: 'i1', title: incident.title, severity: 'SEV1' },
+    createdAt: '2026-01-01T10:00:00.000Z',
+  };
+  const unread = (count) => [200, { unread: count }];
+
+  it('shows the unread count, and marks one as read when it is opened', async () => {
+    const { user, replies } = openPage('/notifications', {
+      'GET /api/notifications/unread-count': unread(1),
+      'GET /api/notifications?page=1': page([notification]),
+      'PATCH /api/notifications/n1/read': [200, { read: true }],
+      'GET /api/incidents/i1': [200, { incident }],
+    });
+
+    expect(await screen.findByRole('link', { name: 'Notifications, 1 unread' })).toBeInTheDocument();
+    expect(await screen.findByText(/Ravi moved this to Investigating/)).toBeInTheDocument();
+    replies['GET /api/notifications/unread-count'] = unread(0);
+    await user.click(screen.getByRole('link', { name: incident.title }));
+
+    expect(await screen.findByRole('heading', { name: incident.title })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
+  it('marks everything shown as read', async () => {
+    const { user, replies } = openPage('/notifications', {
+      'GET /api/notifications/unread-count': unread(1),
+      'GET /api/notifications?page=1': page([notification]),
+      'POST /api/notifications/read-all': [200, { read: true }],
+    });
+
+    const button = await screen.findByRole('button', { name: 'Mark all as read' });
+    replies['GET /api/notifications/unread-count'] = unread(0);
+    replies['GET /api/notifications?page=1'] = page([{ ...notification, read: true }]);
+    await user.click(button);
+
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Unread')).not.toBeInTheDocument());
+  });
+
+  it('says when there is nothing to show', async () => {
+    openPage('/notifications', {
+      'GET /api/notifications/unread-count': unread(0),
+      'GET /api/notifications?page=1': page([]),
+    });
+
+    expect(await screen.findByText('You have no notifications yet.')).toBeInTheDocument();
+  });
+});
+
 describe('Team pages', () => {
   it('lists the team', async () => {
     openPage('/team');

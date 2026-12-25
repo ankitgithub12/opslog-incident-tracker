@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { STATUSES } from './constants.js';
 import { Incident } from './models/Incident.js';
+import { Notification } from './models/Notification.js';
 import { Service } from './models/Service.js';
 import { User } from './models/User.js';
 
@@ -84,18 +85,43 @@ function buildIncident(details, users, services) {
   };
 }
 
+/** The notifications a recent incident would have caused, following the rules in notificationService. */
+function buildNotifications({ id, severity, reportedBy, assignee, timeline }, users) {
+  return timeline.flatMap(({ type, actor, to, at }) => {
+    const everyone = users.map((user) => user._id);
+    const recipients = { created: severity === 'SEV1' ? everyone : [], assigned: [assignee] }[type] ?? [
+      reportedBy,
+      assignee,
+    ];
+    return recipients
+      .filter((recipient) => recipient && !recipient.equals(actor))
+      .map((recipient) => ({
+        recipient,
+        type: type === 'created' ? 'reported' : type,
+        actor,
+        incident: id,
+        status: type === 'status_changed' ? to : undefined,
+        read: Date.now() - at > 2 * DAY,
+        createdAt: at,
+      }));
+  });
+}
+
 async function seed() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('The seed script deletes all data, so it will not run in production.');
   }
 
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([User, Service, Incident].map((model) => model.deleteMany({})));
+  await Promise.all([User, Service, Incident, Notification].map((model) => model.deleteMany({})));
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const users = await User.create(USERS.map((user) => ({ ...user, passwordHash })));
   const services = await Service.create(SERVICES);
-  await Incident.create(INCIDENTS.map((details) => buildIncident(details, users, services)));
+  const incidents = await Incident.create(INCIDENTS.map((details) => buildIncident(details, users, services)));
+  // MongoDB deletes notifications after 30 days, so older ones aren't worth adding.
+  const recent = incidents.filter(({ createdAt }) => Date.now() - createdAt < 25 * DAY);
+  await Notification.create(recent.flatMap((incident) => buildNotifications(incident, users)));
 
   console.log(`Added ${users.length} users, ${services.length} services and ${INCIDENTS.length} incidents.`);
   console.log('Demo logins are listed in README.md.');

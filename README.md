@@ -14,6 +14,7 @@ An incident tracker for small engineering teams. Record an outage, take it throu
 - **Automatic timeline.** Every status change, assignment and comment is recorded with who did it and when.
 - **Search and filters.** Filter by status, severity, service or "assigned to me". Filters stay in the URL, so refresh, Back and shared links keep them.
 - **Dashboard.** Unresolved incidents by severity, average time to fix compared with the month before, the most affected services, root causes waiting for review, and fixes per day. Every number comes from the database.
+- **Notifications.** A bell shows how many are unread. You are told when you are assigned or unassigned, when someone else comments on or moves an incident you reported or are assigned to, and about every new SEV1.
 - **Team and on-call.** A team list, and a daily on-call rota that everyone takes turns in.
 - **Safe simultaneous edits.** If two people update an incident's status at the same time, the second is told and shown the latest version.
 
@@ -60,6 +61,7 @@ server/tests/   API tests against a real MongoDB
 
 - **The timeline is stored inside each incident.** A change and its history entry are saved in one write, so they can't disagree.
 - **Updates only apply if nothing changed in between.** The update query includes the status the user saw. If it no longer matches, nothing is saved and the API returns 409.
+- **Notifications are sent after the change is saved.** If sending fails, the change still stands and the error is logged. MongoDB deletes them after 30 days, because the timeline keeps the full history.
 - **Services are deactivated, not deleted**, so old incidents always point to a real service.
 - **Roles are read from the database on every request**, not from the login token, so removing someone's admin rights takes effect immediately.
 
@@ -80,6 +82,9 @@ Every route except register and login needs an `Authorization: Bearer <token>` h
 | `PATCH /api/incidents/:id/assignee` | Assign or unassign |
 | `POST /api/incidents/:id/comments` | Add a comment |
 | `GET /api/dashboard` | Dashboard numbers. `days` (1, 7 or 30) sets the period for the latest incidents and top services |
+| `GET /api/notifications` | Your notifications, with `page` and `limit` |
+| `GET /api/notifications/unread-count` | How many are unread |
+| `PATCH /api/notifications/:id/read`, `POST /api/notifications/read-all` | Mark one or all as read |
 
 Errors always look like `{ "error": { "code", "message", "fields" } }`, where `fields` is included only when specific fields are at fault.
 
@@ -160,7 +165,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 85 API tests, which run against a real temporary MongoDB, and 66 React tests. The API tests need about 500 MB of free disk space.
+There are 98 API tests, which run against a real temporary MongoDB, and 69 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -191,7 +196,8 @@ Problems found and fixed while testing:
 - If two admins edit the same service at once, the last save wins.
 - An incident reported at the same moment its service is deactivated is still accepted.
 - If the connection drops after an incident is saved, sending the form again creates a second one.
-- Pages don't update by themselves. Refresh to see other people's changes.
+- Only the notification bell updates by itself, every 30 seconds. Refresh other pages to see people's changes.
+- Notifications appear inside the app only, not by email.
 - Search covers incident titles only.
 - A timeline grows inside its incident, which would need changing for incidents with thousands of comments.
 

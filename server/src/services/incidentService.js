@@ -4,6 +4,7 @@ import { Service } from '../models/Service.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { canTransition } from './incidentWorkflow.js';
+import { notifyAssigned, notifyCommented, notifyReported, notifyStatusChanged } from './notificationService.js';
 
 // Only names are included, so email addresses stay private.
 const SUMMARY_FIELDS = [
@@ -28,7 +29,9 @@ export async function createIncident(data, actorId) {
     reportedBy: actorId,
     timeline: [{ type: 'created', actor: actorId }],
   });
-  return incident.populate(DETAIL_FIELDS);
+  await incident.populate(DETAIL_FIELDS);
+  await notifyReported(incident, actorId);
+  return incident;
 }
 
 export async function getIncident(id) {
@@ -88,12 +91,14 @@ export async function changeStatus(id, { status, rootCause }, actorId) {
   const changes = { status };
   if (status === 'resolved') Object.assign(changes, { rootCause, resolvedAt: new Date() });
 
-  return updateIfUnchanged(id, { status: from }, changes, {
+  const updated = await updateIfUnchanged(id, { status: from }, changes, {
     type: 'status_changed',
     actor: actorId,
     from,
     to: status,
   });
+  await notifyStatusChanged(updated, actorId);
+  return updated;
 }
 
 export async function assignIncident(id, assigneeId, actorId) {
@@ -110,16 +115,25 @@ export async function assignIncident(id, assigneeId, actorId) {
     });
   }
 
-  return updateIfUnchanged(
+  const updated = await updateIfUnchanged(
     id,
     { status: { $ne: 'closed' }, assignee: previous?.id ?? null },
     { assignee: assigneeId },
     { type: 'assigned', actor: actorId, from: previous?.name, to: next?.name },
   );
+  await notifyAssigned(updated, previous?.id, actorId);
+  return updated;
 }
 
 export async function addComment(id, message, actorId) {
   assertNotClosed(await getIncident(id));
 
-  return updateIfUnchanged(id, { status: { $ne: 'closed' } }, {}, { type: 'comment', actor: actorId, message });
+  const updated = await updateIfUnchanged(
+    id,
+    { status: { $ne: 'closed' } },
+    {},
+    { type: 'comment', actor: actorId, message },
+  );
+  await notifyCommented(updated, actorId);
+  return updated;
 }
