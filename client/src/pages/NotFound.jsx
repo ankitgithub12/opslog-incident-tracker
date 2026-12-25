@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
+import { PageHeader } from '../components/PageHeader.jsx';
 
 export function NotFound() {
   return (
     <>
-      <title>Page not found | OpsLog</title>
-      <h1>Page not found</h1>
+      <PageHeader title="Page not found" />
       <p>
         Check the address, or <Link to="/">go to the dashboard</Link>.
       </p>

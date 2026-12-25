@@ -1,25 +1,43 @@
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
+import { Avatar } from './Avatar.jsx';
+import { Icon } from './Icon.jsx';
+import { Logo } from './Logo.jsx';
 
-/** The header and navigation around every logged-in page. */
+/** The sidebar around every logged-in page. On phones the links move to the bottom of the screen. */
 export function Layout() {
   const { user, logout } = useAuth();
 
   return (
-    <>
-      <header className="topbar">
-        <span className="wordmark">OpsLog</span>
+    <div className="shell">
+      <header className="sidebar">
+        <Link to="/" className="home-link">
+          <Logo />
+        </Link>
         <nav aria-label="Main">
           <NavLink to="/" end>
+            <Icon name="dashboard" />
             Dashboard
           </NavLink>
-          <NavLink to="/incidents">Incidents</NavLink>
-          {user.role === 'admin' && <NavLink to="/services">Services</NavLink>}
+          <NavLink to="/incidents">
+            <Icon name="incident" />
+            Incidents
+          </NavLink>
+          {user.role === 'admin' && (
+            <NavLink to="/services">
+              <Icon name="services" />
+              Services
+            </NavLink>
+          )}
         </nav>
         <div className="account">
-          <span className="account-name">{user.name}</span>
-          <span className="role">{user.role === 'admin' ? 'Admin' : 'Engineer'}</span>
+          <Avatar name={user.name} />
+          <div className="account-text">
+            <span className="account-name">{user.name}</span>
+            <span className="role">{user.role === 'admin' ? 'Admin' : 'Engineer'}</span>
+          </div>
           <button type="button" className="button-quiet" onClick={logout}>
+            <Icon name="logout" />
             Log out
           </button>
         </div>
@@ -27,6 +45,6 @@ export function Layout() {
       <main className="page">
         <Outlet />
       </main>
-    </>
+    </div>
   );
 }

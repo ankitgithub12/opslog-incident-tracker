@@ -155,7 +155,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-There are 73 API tests, which run against a real temporary MongoDB, and 33 React tests. The API tests need about 500 MB of free disk space.
+There are 73 API tests, which run against a real temporary MongoDB, and 39 React tests. The API tests need about 500 MB of free disk space.
 
 The full workflow was also run in a real browser: register, report, assign, comment, investigate, resolve, close, then check the dashboard, services, search and filters. Every step passed.
 
@@ -164,6 +164,7 @@ Problems found and fixed while testing:
 - Login and "current user" returned different fields for the same person.
 - An update with nothing to change was rejected with a blank field name.
 - The "Log out" button ran off the edge of phone screens.
+- The SEV1 and SEV2 colors looked almost the same to color-blind people.
 - Each test file started its own MongoDB, which could fill the disk. They now share one.
 
 ## Known limitations

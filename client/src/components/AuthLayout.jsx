@@ -1,12 +1,7 @@
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
-
-const STOPS = [
-  { name: 'Open', detail: 'Someone reports what broke' },
-  { name: 'Investigating', detail: 'An engineer picks it up' },
-  { name: 'Resolved', detail: 'The root cause is written down' },
-  { name: 'Closed', detail: 'The record is final' },
-];
+import { Logo } from './Logo.jsx';
+import { ProductPreview } from './ProductPreview.jsx';
 
 /** The shared frame for login and registration. Logged-in users are sent on to the app. */
 export function AuthLayout({ title, children }) {
@@ -20,16 +15,12 @@ export function AuthLayout({ title, children }) {
     <div className="auth">
       <title>{`${title} | OpsLog`}</title>
       <aside className="auth-sign">
-        <p className="wordmark">OpsLog</p>
+        <Logo />
         <p className="auth-pitch">Every outage, from first report to root cause.</p>
-        <ol className="route">
-          {STOPS.map(({ name, detail }) => (
-            <li key={name}>
-              <strong>{name}</strong>
-              <span>{detail}</span>
-            </li>
-          ))}
-        </ol>
+        <p className="auth-detail">
+          Record what broke, agree who is on it, and keep the reason it happened.
+        </p>
+        <ProductPreview />
       </aside>
       <main className="auth-main">
         <div className="auth-form">

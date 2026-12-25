@@ -1,50 +1,57 @@
 import { Link } from 'react-router';
+import { LatestIncidents } from '../components/LatestIncidents.jsx';
 import { LoadStatus } from '../components/LoadStatus.jsx';
-import { SeverityBadge } from '../components/SeverityBadge.jsx';
-import { SEVERITIES } from '../constants.js';
+import { PageHeader } from '../components/PageHeader.jsx';
+import { ReportButton } from '../components/ReportButton.jsx';
+import { SeverityBar } from '../components/SeverityBar.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import { formatDuration } from '../utils/format.js';
 
+function TopServices({ services }) {
+  if (services.length === 0) return <p>Services appear here after their first incident.</p>;
+  const most = services[0].count;
+
+  return (
+    <ol className="ranking">
+      {services.map(({ serviceId, name, count }) => (
+        <li key={serviceId}>
+          <Link to={`/incidents?service=${serviceId}`}>{name}</Link>
+          <span className="count">{count}</span>
+          <span className="bar" aria-hidden="true">
+            <span style={{ width: `${(count / most) * 100}%` }} />
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Metrics({ openBySeverity, avgResolutionMinutes, topServices }) {
   return (
-    <>
-      <section aria-labelledby="open-heading">
+    <div className="dashboard">
+      <section className="panel" aria-labelledby="open-heading">
         <h2 id="open-heading">Unresolved incidents</h2>
-        <ul className="severity-counts">
-          {Object.entries(SEVERITIES).map(([severity, meaning]) => (
-            <li key={severity}>
-              <span className="count">{openBySeverity[severity]}</span>
-              <SeverityBadge severity={severity} />
-              <span>{meaning}</span>
-            </li>
-          ))}
-        </ul>
+        <SeverityBar counts={openBySeverity} />
       </section>
-      <div className="columns">
-        <section aria-labelledby="time-heading">
-          <h2 id="time-heading">Average time to fix</h2>
-          <p className="figure">
-            {avgResolutionMinutes === null ? 'No data yet' : formatDuration(avgResolutionMinutes)}
-          </p>
-          <p>Measured from the first report until the incident is resolved.</p>
-        </section>
-        <section aria-labelledby="services-heading">
-          <h2 id="services-heading">Services with the most incidents</h2>
-          {topServices.length === 0 ? (
-            <p>Services appear here after their first incident.</p>
-          ) : (
-            <ol className="ranking">
-              {topServices.map(({ serviceId, name, count }) => (
-                <li key={serviceId}>
-                  <Link to={`/incidents?service=${serviceId}`}>{name}</Link>
-                  <span>{count}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      </div>
-    </>
+      <section className="panel panel-accent" aria-labelledby="time-heading">
+        <h2 id="time-heading">Average time to fix</h2>
+        <p className="figure">
+          {avgResolutionMinutes === null ? 'No data yet' : formatDuration(avgResolutionMinutes)}
+        </p>
+        <p>Measured from the first report until the incident is resolved.</p>
+      </section>
+      <section className="panel" aria-labelledby="latest-heading">
+        <div className="panel-heading">
+          <h2 id="latest-heading">Latest incidents</h2>
+          <Link to="/incidents">View all</Link>
+        </div>
+        <LatestIncidents />
+      </section>
+      <section className="panel" aria-labelledby="services-heading">
+        <h2 id="services-heading">Services with the most incidents</h2>
+        <TopServices services={topServices} />
+      </section>
+    </div>
   );
 }
 
@@ -53,13 +60,9 @@ export function Dashboard() {
 
   return (
     <>
-      <title>Dashboard | OpsLog</title>
-      <div className="page-heading">
-        <h1>Dashboard</h1>
-        <Link to="/incidents/new" className="button">
-          Report an incident
-        </Link>
-      </div>
+      <PageHeader title="Dashboard" description="What is broken now, and what keeps breaking.">
+        <ReportButton />
+      </PageHeader>
       {data ? <Metrics {...data} /> : <LoadStatus error={error} onRetry={reload} />}
     </>
   );

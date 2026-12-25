@@ -1,13 +1,17 @@
 import { Link, useSearchParams } from 'react-router';
+import { Avatar } from '../components/Avatar.jsx';
 import { FormField } from '../components/FormField.jsx';
+import { Icon } from '../components/Icon.jsx';
 import { LoadStatus } from '../components/LoadStatus.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { Pagination } from '../components/Pagination.jsx';
+import { ReportButton } from '../components/ReportButton.jsx';
 import { SeverityBadge } from '../components/SeverityBadge.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { SEVERITIES, STATUSES } from '../constants.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useFetch } from '../hooks/useFetch.js';
-import { formatDateTime } from '../utils/format.js';
+import { formatDateTime, formatRelative } from '../utils/format.js';
 
 const FILTERS = ['q', 'status', 'severity', 'service', 'assignee'];
 
@@ -45,9 +49,20 @@ function IncidentTable({ incidents }) {
             <td>
               <StatusBadge status={incident.status} />
             </td>
-            <td className="wide-only">{incident.assignee?.name ?? 'Nobody'}</td>
             <td className="wide-only">
-              <time dateTime={incident.createdAt}>{formatDateTime(incident.createdAt)}</time>
+              {incident.assignee ? (
+                <span className="person">
+                  <Avatar name={incident.assignee.name} />
+                  {incident.assignee.name}
+                </span>
+              ) : (
+                <span className="detail">Nobody</span>
+              )}
+            </td>
+            <td className="wide-only">
+              <time dateTime={incident.createdAt} title={formatDateTime(incident.createdAt)}>
+                {formatRelative(incident.createdAt)}
+              </time>
             </td>
           </tr>
         ))}
@@ -96,15 +111,11 @@ export function IncidentList() {
 
   return (
     <>
-      <title>Incidents | OpsLog</title>
-      <div className="page-heading">
-        <h1>Incidents</h1>
-        <Link to="/incidents/new" className="button">
-          Report an incident
-        </Link>
-      </div>
+      <PageHeader title="Incidents" description="Every outage your team has recorded.">
+        <ReportButton />
+      </PageHeader>
 
-      <div className="filters">
+      <div className="panel filters">
         <form role="search" onSubmit={search}>
           <FormField
             key={params.get('q')}
@@ -115,6 +126,7 @@ export function IncidentList() {
             defaultValue={params.get('q') ?? ''}
           />
           <button type="submit" className="button-outline">
+            <Icon name="search" />
             Search
           </button>
         </form>
@@ -142,17 +154,20 @@ export function IncidentList() {
       </div>
 
       {!data && <LoadStatus error={error} onRetry={reload} />}
+      {data && (
+        <div className="result-line">
+          <span>
+            {data.total} {data.total === 1 ? 'incident' : 'incidents'}
+          </span>
+          {isFiltered && <Link to="/incidents">Clear filters</Link>}
+        </div>
+      )}
       {data?.items.length === 0 && (
-        <p className="empty">
+        <p className="panel empty">
           {isFiltered || data.total > 0 ? 'No incidents match these filters.' : 'No incidents reported yet.'}
         </p>
       )}
       {data?.items.length > 0 && <IncidentTable incidents={data.items} />}
-      {isFiltered && (
-        <p>
-          <Link to="/incidents">Clear filters</Link>
-        </p>
-      )}
       {data && (
         <Pagination
           page={data.page}

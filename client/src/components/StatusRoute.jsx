@@ -6,7 +6,7 @@ export function StatusRoute({ status }) {
   const current = stops.indexOf(status);
 
   return (
-    <ol className="route route-across" aria-label="Progress">
+    <ol className="route" aria-label="Progress">
       {stops.map((stop, index) => (
         <li
           key={stop}

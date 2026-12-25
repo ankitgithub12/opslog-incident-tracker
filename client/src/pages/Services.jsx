@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { api } from '../api/client.js';
 import { FormError } from '../components/FormError.jsx';
 import { FormField } from '../components/FormField.jsx';
+import { Icon } from '../components/Icon.jsx';
 import { LoadStatus } from '../components/LoadStatus.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import { useSubmit } from '../hooks/useSubmit.js';
@@ -68,7 +70,10 @@ function ServiceItem({ service, onUpdate }) {
 
   return (
     <li>
-      <div>
+      <span className="service-icon">
+        <Icon name="services" />
+      </span>
+      <div className="service-text">
         <strong>{service.name}</strong>
         {!service.isActive && <span className="inactive">Inactive</span>}
         {service.description && <span className="detail">{service.description}</span>}
@@ -113,7 +118,7 @@ function ServiceManager() {
 
   return (
     <div className="incident-body">
-      <section>
+      <section className="panel">
         {data.services.length === 0 ? (
           <p className="empty">No services yet. Add the first one so incidents can be reported.</p>
         ) : (
@@ -124,7 +129,7 @@ function ServiceManager() {
           </ul>
         )}
       </section>
-      <aside aria-labelledby="add-heading">
+      <aside className="panel" aria-labelledby="add-heading">
         <h2 id="add-heading">Add a service</h2>
         <ServiceForm submitLabel="Add service" onSave={add} />
       </aside>
@@ -137,18 +142,14 @@ export function Services() {
 
   return (
     <>
-      <title>Services | OpsLog</title>
-      <h1>Services</h1>
+      <PageHeader
+        title="Services"
+        description="Incidents are reported against a service. Deactivate one to stop new reports and keep its history."
+      />
       {user.role === 'admin' ? (
-        <>
-          <p>
-            Incidents are reported against a service. Deactivate one to stop new reports and keep its
-            history.
-          </p>
-          <ServiceManager />
-        </>
+        <ServiceManager />
       ) : (
-        <p>Only admins can manage services.</p>
+        <p className="panel">Only admins can manage services.</p>
       )}
     </>
   );

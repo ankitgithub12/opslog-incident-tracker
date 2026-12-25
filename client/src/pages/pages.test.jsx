@@ -61,6 +61,24 @@ describe('Dashboard', () => {
     expect(screen.getByText('Payments API')).toBeInTheDocument();
   });
 
+  it('totals the unresolved incidents and lists the latest ones', async () => {
+    openPage('/', {
+      'GET /api/dashboard': [
+        200,
+        {
+          openBySeverity: { SEV1: 2, SEV2: 0, SEV3: 1, SEV4: 0 },
+          avgResolutionMinutes: 135,
+          topServices: [],
+        },
+      ],
+      'GET /api/incidents?limit=5': page([incident]),
+    });
+
+    const unresolved = await screen.findByRole('region', { name: 'Unresolved incidents' });
+    expect(within(unresolved).getByText('3', { selector: '.figure' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: incident.title })).toHaveAttribute('href', '/incidents/i1');
+  });
+
   it('says so when there is no data yet', async () => {
     openPage('/', {
       'GET /api/dashboard': [

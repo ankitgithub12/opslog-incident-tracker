@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { api } from '../api/client.js';
 import { FormError } from '../components/FormError.jsx';
 import { FormField } from '../components/FormField.jsx';
+import { Icon } from '../components/Icon.jsx';
 import { LoadStatus } from '../components/LoadStatus.jsx';
 import { SeverityBadge } from '../components/SeverityBadge.jsx';
 import { StatusActions } from '../components/StatusActions.jsx';
@@ -96,18 +97,21 @@ export function IncidentDetail() {
   return (
     <article>
       <title>{`${incident.title} | OpsLog`}</title>
-      <p>
-        <Link to="/incidents">All incidents</Link>
-      </p>
-      <div className="incident-heading">
-        <SeverityBadge severity={incident.severity} />
-        <h1>{incident.title}</h1>
-      </div>
-      <p>
-        {incident.service?.name}, reported by {incident.reportedBy?.name ?? 'someone'} on{' '}
-        {formatDateTime(incident.createdAt)}
-      </p>
-      <StatusRoute status={incident.status} />
+      <Link to="/incidents" className="back-link">
+        <Icon name="back" />
+        All incidents
+      </Link>
+      <header className="panel incident-header">
+        <div className="incident-heading">
+          <SeverityBadge severity={incident.severity} />
+          <h1>{incident.title}</h1>
+        </div>
+        <p className="detail">
+          {incident.service?.name}, reported by {incident.reportedBy?.name ?? 'someone'} on{' '}
+          {formatDateTime(incident.createdAt)}
+        </p>
+        <StatusRoute status={incident.status} />
+      </header>
       {conflict && (
         <p role="alert" className="notice">
           {conflict}
@@ -116,16 +120,16 @@ export function IncidentDetail() {
 
       <div className="incident-body">
         <div>
-          <section>
+          <section className="panel">
             <h2>What is happening</h2>
             <p className="prose">{incident.description}</p>
           </section>
           {incident.rootCause && (
-            <section>
+            <section className="panel">
               <h2>Root cause</h2>
               <p className="prose">{incident.rootCause}</p>
               {incident.resolvedAt && (
-                <p>
+                <p className="time-to-fix">
                   Time to fix:{' '}
                   {formatDuration(
                     Math.round(
@@ -136,7 +140,7 @@ export function IncidentDetail() {
               )}
             </section>
           )}
-          <section>
+          <section className="panel">
             <h2>Timeline</h2>
             <Timeline entries={incident.timeline} />
             {!isClosed && (
@@ -145,7 +149,7 @@ export function IncidentDetail() {
           </section>
         </div>
 
-        <aside aria-label="Manage incident">
+        <aside className="panel" aria-label="Manage incident">
           {isClosed ? (
             <p>
               This incident is closed. It was assigned to {incident.assignee?.name ?? 'nobody'}.

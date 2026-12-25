@@ -3,6 +3,7 @@ import { api } from '../api/client.js';
 import { FormError } from '../components/FormError.jsx';
 import { FormField } from '../components/FormField.jsx';
 import { LoadStatus } from '../components/LoadStatus.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { SeverityBadge } from '../components/SeverityBadge.jsx';
 import { SEVERITIES } from '../constants.js';
 import { useFetch } from '../hooks/useFetch.js';
@@ -21,12 +22,14 @@ export function IncidentNew() {
 
   return (
     <div className="narrow">
-      <title>Report an incident | OpsLog</title>
-      <h1>Report an incident</h1>
+      <PageHeader
+        title="Report an incident"
+        description="Share what you know now. Details can be added as comments later."
+      />
       {services.length === 0 && (
         <p className="notice">Ask an admin to add a service first. Every incident belongs to one.</p>
       )}
-      <form onSubmit={submit}>
+      <form onSubmit={submit} className="panel">
         <FormError error={error} />
         <FormField
           label="Title"
@@ -58,7 +61,7 @@ export function IncidentNew() {
         <fieldset>
           <legend>Severity</legend>
           {Object.entries(SEVERITIES).map(([severity, meaning]) => (
-            <label key={severity} className="radio">
+            <label key={severity} className="radio option">
               <input type="radio" name="severity" value={severity} required />
               <SeverityBadge severity={severity} />
               {meaning}
